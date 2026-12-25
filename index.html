@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IBM CLASSROOM</title>
+<meta name="theme-color" content="#090d18">
+<style>
+:root{--bg:#090d18;--panel:#111827;--panel2:#172033;--line:#263247;--text:#eef3ff;--muted:#9aa8bf;--blue:#5685ff;--green:#22c58b;--red:#ff6878}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Inter,system-ui,Arial,sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:650}
+button.secondary{background:#263247;color:#e9efff}button.danger{background:#642b39}
+input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:var(--text);outline:none}
+a{color:#8eafff}.muted{color:var(--muted)}.small{font-size:12px}.hidden{display:none!important}
+#auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#1b2b55 0,transparent 40%),var(--bg)}
+.authbox{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);padding:28px;border-radius:20px;box-shadow:0 20px 70px #0008}
+.logo{font-weight:900;letter-spacing:1.5px;font-size:22px}.logo span{color:#79a0ff}
+.stack{display:grid;gap:12px}.authbox h1{margin:12px 0 4px}.authbox p{margin:0 0 18px;color:var(--muted)}
+#app{min-height:100vh;display:grid;grid-template-columns:245px 1fr}
+aside{background:#0d1422;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+.nav{display:grid;gap:6px}.nav button{background:transparent;color:var(--muted);text-align:left;font-weight:550}.nav button.active,.nav button:hover{background:#1a2945;color:white}
+main{min-width:0}.top{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px;gap:12px}
+.content{padding:26px;max-width:1200px;margin:auto}.pagehead{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}.pagehead h1{margin:0;font-size:26px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px}.card h3{margin:5px 0 8px}.tile{min-height:115px;display:flex;flex-direction:column;justify-content:space-between}.emoji{font-size:25px}
+.chatbox{height:min(65vh,650px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.messages{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}.msg{max-width:78%;background:#202d43;border-radius:13px;padding:10px 13px;align-self:flex-start}.msg.mine{align-self:flex-end;background:#244b9c}.msg .small{display:block;margin-top:5px;color:#c0cbe0}
+.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.composer input{flex:1}
+.row{display:flex;gap:10px;align-items:center}.row>*{min-width:0}.grow{flex:1}.pill{background:#1d3156;color:#a9c3ff;border-radius:30px;padding:5px 10px;font-size:12px}
+.notice{padding:12px;border-radius:10px;background:#302918;color:#f5d99a;margin-bottom:14px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#263247;padding:12px 18px;border-radius:12px;display:none;z-index:10}
+@media(max-width:760px){#app{grid-template-columns:1fr}aside{position:sticky;top:0;z-index:4;padding:9px;border-right:0;border-bottom:1px solid var(--line)}aside .logo,aside .profile{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px}.top{height:58px;padding:0 14px}.content{padding:17px}.pagehead h1{font-size:22px}}
+</style>
+</head>
+<body>
+<section id="auth">
+ <div class="authbox">
+  <div class="logo">IBM <span>CLASSROOM</span></div>
+  <h1 id="authTitle">Welcome back</h1><p>Learn together. Grow together.</p>
+  <form id="authForm" class="stack">
+   <input id="name" placeholder="Your full name" autocomplete="name" class="hidden">
+   <input id="email" type="email" placeholder="Email address" autocomplete="email" required>
+   <input id="password" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password" minlength="6" required>
+   <select id="level"><option value="JHS">Junior High School (JHS)</option><option value="SHS">Senior High School (SHS)</option></select>
+   <button id="authSubmit">Log in</button>
+  </form>
+  <p style="margin:16px 0 0"> <span id="switchText">New here?</span> <a href="#" id="switchAuth">Create an account</a></p>
+  <p id="authError" class="small" style="color:#ff8995"></p>
+ </div>
+</section>
+<div id="app" class="hidden">
+ <aside>
+  <div class="logo">IBM <span>CLASSROOM</span></div>
+  <div class="nav" id="nav">
+   <button class="active" data-page="home">⌂ &nbsp; Dashboard</button>
+   <button data-page="classrooms">▦ &nbsp; Classrooms</button>
+   <button data-page="chat">◉ &nbsp; Class chat</button>
+   <button data-page="subjects">▤ &nbsp; Learn subjects</button>
+   <button data-page="assignments">✓ &nbsp; Assignments</button>
+   <button data-page="profile">◎ &nbsp; My profile</button>
+  </div>
+  <div class="profile muted small" id="sideUser"></div>
+  <button class="secondary" id="logout">Log out</button>
+ </aside>
+ <main>
+  <header class="top"><strong id="welcome">Dashboard</strong><span class="pill" id="userLevel">Student</span></header>
+  <div class="content" id="view"></div>
+ </main>
+</div>
+<div id="toast"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc, getDoc, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCuWPIHkKEXbYiUr_XwwBWRE3nIV0oWWMg",
+  authDomain: "ibm-classroom-2bce4.firebaseapp.com",
+  projectId: "ibm-classroom-2bce4",
+  storageBucket: "ibm-classroom-2bce4.firebasestorage.app",
+  messagingSenderId: "102457697729",
+  appId: "1:102457697729:web:18c1318881508f61a6fb40",
+  measurementId: "G-H9WBVPNXXV"
+};
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const subjects = [["Mathematics","📐"],["English Language","📚"],["Integrated Science","🔬"],["Social Studies","🌍"],["Computing","💻"],["ICT","🖥️"],["French","🇫🇷"],["Creative Arts","🎨"],["Religious & Moral Education","🤝"],["Career Technology","🛠️"]];
+let registering=false, currentUser=null, userData=null, stopChat=null, currentPage="home";
+function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2800)}
+function safe(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function setAuthMode(v){registering=v;$("authTitle").textContent=v?"Create your student account":"Welcome back";$("name").classList.toggle("hidden",!v);$("name").required=v;$("level").classList.toggle("hidden",!v);$("authSubmit").textContent=v?"Create account":"Log in";$("switchText").textContent=v?"Already have an account?":"New here?";$("switchAuth").textContent=v?"Log in":"Create an account";$("password").autocomplete=v?"new-password":"current-password";$("authError").textContent=""}
+$("switchAuth").onclick=e=>{e.preventDefault();setAuthMode(!registering)};
+$("authForm").onsubmit=async e=>{e.preventDefault();$("authError").textContent="";try{let cred;if(registering){cred=await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);await updateProfile(cred.user,{displayName:$("name").value.trim()});await setDoc(doc(db,"users",cred.user.uid),{uid:cred.user.uid,name:$("name").value.trim(),email:cred.user.email,level:$("level").value,role:"student",createdAt:serverTimestamp()});}else{cred=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}}catch(err){$("authError").textContent=err.message}};
+$("logout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{currentUser=user;if(!user){$("app").classList.add("hidden");$("auth").classList.remove("hidden");if(stopChat){stopChat();stopChat=null}return}
+ try{const snap=await getDoc(doc(db,"users",user.uid));userData=snap.exists()?snap.data():{name:user.displayName||user.email,role:"student",level:"JHS"};if(!snap.exists())await setDoc(doc(db,"users",user.uid),{uid:user.uid,name:userData.name,email:user.email,role:"student",level:"JHS",createdAt:serverTimestamp()});$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("sideUser").textContent=userData.name+" · "+user.email;$("userLevel").textContent=(userData.level||"Student")+" · Student";render("home")}catch(e){toast("Could not load profile: "+e.message)}});
+$("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(!b)return;document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x===b));render(b.dataset.page)};
+function pageHead(title,sub=""){return `<div class="pagehead"><div><h1>${title}</h1><div class="muted">${sub}</div></div></div>`}
+function render(page){currentPage=page;if(stopChat){stopChat();stopChat=null}const name=safe(userData?.name||"Student");$("welcome").textContent=page[0].toUpperCase()+page.slice(1);
+ if(page==="home")$("view").innerHTML=pageHead("Welcome, "+name+" 👋","Your learning space is ready.")+`<div class="grid"><div class="card"><div class="emoji">💬</div><h3>Class chat</h3><p class="muted">Talk with classmates in your shared room.</p><button data-go="chat">Open chat</button></div><div class="card"><div class="emoji">🏫</div><h3>Classrooms</h3><p class="muted">Find your classes and learning groups.</p><button data-go="classrooms">View classrooms</button></div><div class="card"><div class="emoji">🧠</div><h3>Self learning</h3><p class="muted">Explore your ten core subjects.</p><button data-go="subjects">Start learning</button></div></div><div class="card" style="margin-top:15px"><h3>Coming next</h3><p class="muted">Teacher-managed classrooms, assignments, file uploads, AI tutoring and live video lessons will be connected in the next development stage.</p></div>`;
+ if(page==="subjects")$("view").innerHTML=pageHead("Learn subjects","Choose a subject to begin.")+`<div class="grid">${subjects.map(([s,em])=>`<div class="card tile"><div class="emoji">${em}</div><div><h3>${s}</h3><span class="muted small">Learning materials coming soon</span></div></div>`).join("")}</div>`;
+ if(page==="chat"){$("view").innerHTML=pageHead("Class chat","A shared room for signed-in students.")+`<div class="notice">This is a shared class room. Do not post private information, passwords or personal contact details.</div><div class="chatbox"><div class="messages" id="messages"><p class="muted">Loading messages…</p></div><form class="composer" id="sendForm"><input id="message" maxlength="2000" placeholder="Write a message…" required><button>Send</button></form></div>`;startChat()}
+ if(page==="classrooms")$("view").innerHTML=pageHead("Classrooms","Your learning groups.")+`<div class="card"><h3>Classroom space</h3><p class="muted">Teacher classroom creation, invite codes, student enrolment and lesson uploads are planned for the next stage. Teacher access will be verified by an administrator, not selected during public signup.</p></div>`;
+ if(page==="assignments")$("view").innerHTML=pageHead("Assignments","Tasks from your teachers.")+`<div class="card"><h3>No assignments yet</h3><p class="muted">When your teacher posts work to your classroom, it will appear here.</p></div>`;
+ if(page==="profile")$("view").innerHTML=pageHead("My profile","Your account information.")+`<div class="card"><h3>${name}</h3><p class="muted">${safe(currentUser.email)}</p><p>School level: ${safe(userData?.level||"Not set")}</p><p>Account type: Student</p></div>`;
+}
+$("view").onclick=e=>{const b=e.target.closest("[data-go]");if(b){document.querySelector(`#nav [data-page="${b.dataset.go}"]`).click()}};
+function startChat(){const q=query(collection(db,"classMessages"),orderBy("createdAt","asc"),limit(100));stopChat=onSnapshot(q,snap=>{const box=$("messages");if(!box)return;box.innerHTML="";snap.forEach(d=>{const m=d.data(),el=document.createElement("div");el.className="msg"+(m.uid===currentUser.uid?" mine":"");el.innerHTML=`<strong>${safe(m.name||"Student")}</strong><div>${safe(m.text||"")}</div><span class="small">${m.createdAt?.toDate?m.createdAt.toDate().toLocaleString():"Sending…"}</span>`;box.appendChild(el)});box.scrollTop=box.scrollHeight},err=>toast("Chat error: "+err.message));
+ $("sendForm").onsubmit=async e=>{e.preventDefault();const input=$("message"),text=input.value.trim();if(!text)return;input.value="";try{await addDoc(collection(db,"classMessages"),{uid:currentUser.uid,name:userData.name||currentUser.displayName||"Student",text,createdAt:serverTimestamp()})}catch(err){toast("Message not sent: "+err.message);input.value=text}};
+}
+setAuthMode(false);
+</script>
+</body></html>
