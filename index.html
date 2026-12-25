@@ -42,6 +42,8 @@ main{min-width:0}.top{height:70px;border-bottom:1px solid var(--line);display:fl
  .nav button{flex:0 0 auto;white-space:nowrap;text-align:center;padding:10px 12px;min-height:42px;font-size:13px}
  aside>#logout{align-self:flex-end;padding:7px 12px;font-size:12px}
  .top{height:auto;min-height:54px;padding:10px 14px;position:sticky;top:0;z-index:5;background:var(--bg)}
+ .profile-chip span{display:none}
+ .profile-chip img,.profile-chip .profile-avatar{width:34px;height:34px}
  .content{width:100%;padding:14px 12px calc(24px + env(safe-area-inset-bottom));}
  .pagehead{align-items:flex-start;flex-wrap:wrap;margin-bottom:16px;gap:10px}
  .pagehead h1{font-size:22px;line-height:1.2}
@@ -155,6 +157,12 @@ aside .logo{padding:4px 3px}
 .nav button.active,.nav button:hover{background:linear-gradient(100deg,#263e70,#1a2b4c);border-color:#7597ff30;color:#fff}
 .top{background:rgba(10,16,32,.62);backdrop-filter:blur(16px);border-color:var(--line)}
 .content{max-width:1320px}
+.tap-card{cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.tap-card:hover,.tap-card:focus-visible{transform:translateY(-2px);border-color:#7899ff80;box-shadow:0 14px 35px #0004;outline:none}
+.tap-card:focus-visible{outline:2px solid #8eafff;outline-offset:3px}
+.profile-chip{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 5px;background:#1b2b4b;border:1px solid var(--line);border-radius:30px;box-shadow:none}
+.profile-chip img,.profile-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#263e70;display:grid;place-items:center;font-weight:800;color:#fff}
+.profile-avatar.large{width:104px;height:104px;font-size:30px;border:3px solid #7899ff66}
 .pagehead h1{letter-spacing:-.7px}
 .card,.chatbox{background:linear-gradient(145deg,rgba(24,37,65,.94),rgba(16,27,49,.96));border:1px solid var(--line);border-radius:19px;box-shadow:0 12px 35px #00000020}
 .card h3{letter-spacing:-.2px}
@@ -232,7 +240,7 @@ aside .logo{padding:4px 3px}
   <button class="secondary" id="logout">Log out</button>
  </aside>
  <main>
-  <header class="top"><strong id="welcome">Dashboard</strong><span class="pill" id="userLevel">Student</span></header>
+  <header class="top"><strong id="welcome">Dashboard</strong><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="pill" id="userLevel">Student</span><button type="button" class="profile-chip" id="topProfile" aria-label="Open my profile"><span class="profile-avatar" id="topAvatar">S</span><span id="topProfileName">Profile</span></button></div></header>
   <div class="content" id="view"></div>
  </main>
 </div>
@@ -241,6 +249,7 @@ aside .logo{padding:4px 3px}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc, getDoc, getDocs, where, updateDoc, deleteDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 // LiveKit is loaded only when a student joins a call, so it does not slow down login.
 
@@ -253,7 +262,7 @@ const firebaseConfig = {
   appId: "1:102457697729:web:18c1318881508f61a6fb40",
   measurementId: "G-H9WBVPNXXV"
 };
-const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
 const $ = id => document.getElementById(id);
 const subjects = [
  {name:"Mathematics",icon:"📐",lessons:[
@@ -331,6 +340,31 @@ function subjectKey(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace
 let activeSubjectIndex=0,activeLessonIndex=0;
 let registering=false, currentUser=null, userData=null, stopChat=null, stopGroupChat=null, stopGroupDoc=null, currentPage="home", activeGroup=null, activeClassroom=null, liveRoom=null, liveCallGroupId=null, liveCallType="audio", activeCallData=null;
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2800)}
+function updateProfileAvatar(){
+ const photo=userData?.photoURL||currentUser?.photoURL||"",label=(userData?.name||currentUser?.displayName||"Student").trim();
+ const target=$("topAvatar");if(!target)return;
+ if(photo){target.outerHTML=`<img id="topAvatar" src="${safe(photo)}" alt="Profile photo" style="width:38px;height:38px;border-radius:50%;object-fit:cover">`}
+ else {target.outerHTML=`<span class="profile-avatar" id="topAvatar">${safe((label[0]||"S").toUpperCase())}</span>`}
+ $("topProfileName").textContent=label;
+}
+async function uploadStudentPhoto(file){
+ if(!file)return;
+ if(!file.type.startsWith("image/")){toast("Please choose an image from your gallery.");return}
+ if(file.size>5*1024*1024){toast("Choose a photo smaller than 5 MB.");return}
+ const input=$("profilePhotoFile");if(input)input.disabled=true;
+ try{
+  const path=`profilePhotos/${currentUser.uid}/profile-${Date.now()}`;
+  const imageRef=storageRef(storage,path);
+  await uploadBytes(imageRef,file,{contentType:file.type,cacheControl:"public,max-age=3600"});
+  const photoURL=await getDownloadURL(imageRef);
+  await updateDoc(doc(db,"users",currentUser.uid),{photoURL});
+  try{await updateProfile(currentUser,{photoURL})}catch{}
+  userData={...userData,photoURL};updateProfileAvatar();
+  if(currentPage==="profile")render("profile");
+  toast("Your profile picture has been updated.");
+ }catch(err){console.error("Profile photo upload failed",err);toast(err.code==="storage/unauthorized"?"Photo upload is blocked by Firebase Storage rules. Firebase Storage rules need to allow signed-in students to upload their own profile photo.":"Could not upload photo: "+err.message)}
+ finally{const f=$("profilePhotoFile");if(f)f.disabled=false}
+}
 async function joinLiveCall(groupId,type){
  if(liveRoom){toast("You are already in a call. Leave it first.");return}
  const status=$("callStatus");if(status)status.textContent="Loading calling tools…";
@@ -383,6 +417,7 @@ $("auth").addEventListener("click",e=>{if(e.target===$("auth"))closeAuth()});
 
 $("authForm").onsubmit=async e=>{e.preventDefault();const btn=$("authSubmit");$("authError").textContent="";btn.disabled=true;btn.textContent=registering?"Creating account…":"Signing in…";try{const email=$("email").value.trim(),password=$("password").value;let cred;if(registering){cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:$("name").value.trim()});await setDoc(doc(db,"users",cred.user.uid),{uid:cred.user.uid,name:$("name").value.trim(),email:cred.user.email,level:$("level").value,role:"student",createdAt:serverTimestamp()});}else{cred=await signInWithEmailAndPassword(auth,email,password)}}catch(err){const messages={"auth/invalid-credential":"The email or password is incorrect. Please check and try again.","auth/user-not-found":"No account was found with this email. Create an account first.","auth/wrong-password":"Incorrect password. Please try again.","auth/too-many-requests":"Too many attempts. Wait a little and try again.","auth/network-request-failed":"Connection problem. Check your internet and try again.","auth/invalid-email":"Please enter a valid email address.","auth/email-already-in-use":"This email already has an account. Switch to Log in."};$("authError").textContent=messages[err.code]||("Login failed: "+(err.message||"Please try again."));}finally{btn.disabled=false;btn.textContent=registering?"Create account":"Log in"}};
 $("logout").onclick=()=>signOut(auth);
+$("topProfile").onclick=()=>{document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.page==="profile"));render("profile")};
 onAuthStateChanged(auth,user=>{
  currentUser=user;
  if(!user){
@@ -406,6 +441,7 @@ onAuthStateChanged(auth,user=>{
   if(currentUser?.uid!==user.uid)return;
   $("sideUser").textContent=(userData.name||user.email)+" · "+user.email;
   $("userLevel").textContent=(userData.level||"JHS")+" · "+(userData.role==="teacher"?"Teacher":"Student");
+  updateProfileAvatar();
   if(currentPage==="home")render("home");
  }).catch(e=>{
   console.error("Profile loading failed:",e);
@@ -429,7 +465,7 @@ function renderSubjectDetail(){
  (activeLessonIndex>=0&&s.lessons[activeLessonIndex]?'<div class="card"><h2>'+safe(s.lessons[activeLessonIndex].title)+'</h2><p style="line-height:1.7;white-space:pre-line">'+safe(s.lessons[activeLessonIndex].body)+'</p><hr style="border-color:var(--line);margin:18px 0"><h3>Quick practice</h3><p>'+safe(s.lessons[activeLessonIndex].question)+'</p><div class="stack">'+s.lessons[activeLessonIndex].options.map((o,i)=>'<button class="secondary" data-answer="'+i+'" style="text-align:left">'+safe(o)+'</button>').join("")+'</div><p id="quizFeedback" class="small muted" aria-live="polite"></p></div>':'<div class="card"><p>Select a lesson above to begin.</p></div>');
 }
 function render(page){currentPage=page;if(stopChat){stopChat();stopChat=null}if(stopGroupChat){stopGroupChat();stopGroupChat=null}if(stopGroupDoc){stopGroupDoc();stopGroupDoc=null}const name=safe(userData?.name||"Student");$("welcome").textContent=page[0].toUpperCase()+page.slice(1);
- if(page==="home")$("view").innerHTML=pageHead("Welcome, "+name+" 👋","Your learning space is ready.")+`<div class="grid"><div class="card"><div class="emoji">💬</div><h3>Class chat</h3><p class="muted">Talk with classmates in your shared room.</p><button data-go="chat">Open chat</button></div><div class="card"><div class="emoji">🏫</div><h3>Classrooms</h3><p class="muted">Find your classes and learning groups.</p><button data-go="classrooms">View classrooms</button></div><div class="card"><div class="emoji">🧠</div><h3>Self learning</h3><p class="muted">Explore your ten core subjects.</p><button data-go="subjects">Start learning</button></div></div><div class="card" style="margin-top:15px"><h3>Your learning tools</h3><p class="muted">Join a teacher classroom, read lesson notes, complete assignments and check your marked work.</p><div class="row"><button data-go="classrooms">Open classrooms</button><button class="secondary" data-go="assignments">View assignments</button></div></div>`;
+ if(page==="home")$("view").innerHTML=pageHead("Welcome, "+name+" 👋","Your learning space is ready.")+`<div class="grid"><div class="card tap-card" role="link" tabindex="0" data-go="chat"><div class="emoji">💬</div><h3>Class chat</h3><p class="muted">Tap anywhere on this card to talk with classmates.</p><button data-go="chat">Open chat</button></div><div class="card tap-card" role="link" tabindex="0" data-go="classrooms"><div class="emoji">🏫</div><h3>Classrooms</h3><p class="muted">Tap anywhere on this card to find your classes.</p><button data-go="classrooms">View classrooms</button></div><div class="card tap-card" role="link" tabindex="0" data-go="subjects"><div class="emoji">🧠</div><h3>Self learning</h3><p class="muted">Tap anywhere on this card to explore your subjects.</p><button data-go="subjects">Start learning</button></div></div><div class="card" style="margin-top:15px"><h3>Your learning tools</h3><p class="muted">Join a teacher classroom, read lesson notes, complete assignments and check your marked work.</p><div class="row"><button data-go="classrooms">Open classrooms</button><button class="secondary" data-go="assignments">View assignments</button></div></div>`;
  if(page==="subjects")renderSubjects();
  if(page==="subjectDetail")renderSubjectDetail();
  if(page==="chat"){$("view").innerHTML=pageHead("Class chat","A shared space for your classmates.")+`<div class="notice">Keep the conversation respectful. Never share passwords, verification codes or private information here.</div><div class="chatbox"><div class="chat-heading"><strong>💬 Class community</strong><p>Ask questions, share ideas and help one another learn.</p></div><div class="messages" id="messages"><p class="muted">Loading class conversation…</p></div><form class="composer" id="sendForm"><input id="message" maxlength="2000" placeholder="Write a message to your class…" required><button>Send message</button></form></div>`;startChat()}
@@ -439,7 +475,7 @@ function render(page){currentPage=page;if(stopChat){stopChat();stopChat=null}if(
  if(page==="groupDetail")renderGroupDetail();
  if(page==="settings")renderSettings();
  if(page==="assignments")renderAssignments();
- if(page==="profile")$("view").innerHTML=pageHead("My profile","Your account information.")+`<div class="card"><h3>${name}</h3><p class="muted">${safe(currentUser.email)}</p><p>School level: ${safe(userData?.level||"Not set")}</p><p>Account type: ${safe(userData?.role==="teacher"?"Teacher":"Student")}</p></div>`;
+ if(page==="profile")$("view").innerHTML=pageHead("My profile","Your account information.")+`<div class="card" style="max-width:650px"><div class="row" style="align-items:center;gap:18px"><div id="profilePhotoPreview" class="profile-avatar large">${userData?.photoURL?`<img src="${safe(userData.photoURL)}" alt="Your profile picture" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:safe((name[0]||"S").toUpperCase())}</div><div class="grow"><h3>${name}</h3><p class="muted">${safe(currentUser.email)}</p><button type="button" id="chooseProfilePhoto">📷 Choose photo from gallery</button><input id="profilePhotoFile" type="file" accept="image/*" class="hidden" aria-label="Choose profile photo"><p class="muted small">Use a JPG, PNG or other image up to 5 MB.</p></div></div><hr style="border-color:var(--line);margin:20px 0"><p>School level: ${safe(userData?.level||"Not set")}</p><p>Account type: ${safe(userData?.role==="teacher"?"Teacher":"Student")}</p><button class="secondary" type="button" data-go="settings">Edit account settings</button></div>`;
 }
 $("view").onclick=e=>{const b=e.target.closest("[data-go]");if(b){document.querySelector(`#nav [data-page="${b.dataset.go}"]`).click()}};
 
@@ -630,7 +666,8 @@ function renderSettings(){
   };
  }
  $("view").onclick=async e=>{
- const nav=e.target.closest("[data-go]");if(nav){document.querySelector(`#nav [data-page="${nav.dataset.go}"]`).click();return}
+ const photoButton=e.target.closest("#chooseProfilePhoto");if(photoButton){$("profilePhotoFile").click();return}
+ const nav=e.target.closest("[data-go]");if(nav){const target=document.querySelector(`#nav [data-page="${nav.dataset.go}"]`);if(target)target.click();return}
  const subject=e.target.closest("[data-subject]");if(subject){activeSubjectIndex=Number(subject.dataset.subject);activeLessonIndex=0;render("subjectDetail");return}
  if(e.target.closest("#backSubjects")){render("subjects");return}
  const lesson=e.target.closest("[data-lesson]");if(lesson){activeLessonIndex=Number(lesson.dataset.lesson);render("subjectDetail");return}
@@ -649,6 +686,8 @@ function renderSettings(){
 
 };
 
+ $("view").addEventListener("change",e=>{if(e.target.id==="profilePhotoFile"&&e.target.files?.[0])uploadStudentPhoto(e.target.files[0])});
+ $("view").addEventListener("keydown",e=>{const card=e.target.closest(".tap-card[data-go]");if(card&&(e.key==="Enter"||e.key===" ")){e.preventDefault();const target=document.querySelector(`#nav [data-page="${card.dataset.go}"]`);if(target)target.click()}});
  $("view").addEventListener("submit",async e=>{
   const form=e.target.closest("form[data-submit-assignment]");if(form){e.preventDefault();const parts=form.dataset.submitAssignment.split("|");const classId=parts.length===2?parts[0]:activeClassroom?.id;const assignmentId=parts.length===2?parts[1]:parts[0];if(!classId){toast("Classroom not found");return}await submitAssignment(classId,assignmentId,form.elements.answer.value.trim(),form);return}
   const grade=e.target.closest("form[data-grade]");if(grade){e.preventDefault();const [classId,assignmentId,studentUid]=grade.dataset.grade.split("|");const b=grade.querySelector("button");b.disabled=true;try{await updateDoc(doc(db,"classrooms",classId,"assignments",assignmentId,"submissions",studentUid),{grade:Number(grade.elements.grade.value),feedback:grade.elements.feedback.value.trim(),markedBy:currentUser.uid,markedAt:serverTimestamp()});toast("Mark saved");showSubmissions(classId,assignmentId)}catch(err){toast("Could not save mark: "+err.message);b.disabled=false}}
