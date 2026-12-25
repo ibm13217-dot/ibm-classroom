@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IBM CLASSROOM</title>
-<meta name="theme-color" content="#090d18">
+<title>IBM CLASSROOM — Learn Together</title>
+<meta name="description" content="IBM CLASSROOM — learn, connect and grow together. Your modern classroom for students and teachers.">
+<meta name="theme-color" content="#101a35">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2377a7ff'/%3E%3Cstop offset='1' stop-color='%234c5ee8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='30' fill='%230e1933'/%3E%3Cpath d='M22 43Q43 32 64 46Q85 32 106 43V91Q85 80 64 95Q43 80 22 91Z' fill='url(%23g)'/%3E%3Cpath d='M64 46V95M32 52Q46 47 56 54M72 54Q84 47 96 52' fill='none' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M64 20L72 29L64 38L56 29Z' fill='%23ffd477'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230e1933'/%3E%3Cpath d='M22 43Q43 32 64 46Q85 32 106 43V91Q85 80 64 95Q43 80 22 91Z' fill='%236b91ff'/%3E%3Cpath d='M64 46V95' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#090d18;--panel:#111827;--panel2:#172033;--line:#263247;--text:#eef3ff;--muted:#9aa8bf;--blue:#5685ff;--green:#22c58b;--red:#ff6878}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Inter,system-ui,Arial,sans-serif}
@@ -75,6 +78,50 @@ main{min-width:0}.top{height:70px;border-bottom:1px solid var(--line);display:fl
  aside{padding:16px 10px}
  .content{padding:20px}
 }
+
+/* IBM CLASSROOM visual refresh */
+:root{--bg:#0a1020;--panel:rgba(20,31,56,.88);--panel2:#1b2b4b;--line:rgba(150,177,230,.17);--text:#f5f7ff;--muted:#aab7d2;--blue:#668cff;--green:#35d6a0;--red:#ff7187}
+body{background:radial-gradient(ellipse at 75% -10%,#263e78 0,transparent 38%),radial-gradient(ellipse at 0 65%,#14284c 0,transparent 34%),var(--bg);letter-spacing:.01em}
+button{background:linear-gradient(135deg,#7298ff,#5268e8);box-shadow:0 7px 20px #425fce35;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 10px 24px #425fce45}
+button.secondary{background:#263858;box-shadow:none;border:1px solid #3a4d70}
+input,textarea,select{background:#0d172b;border-color:#304365;transition:border-color .18s,box-shadow .18s}
+input:focus,textarea:focus,select:focus{border-color:#7899ff;box-shadow:0 0 0 3px #668cff22}
+#auth{background:radial-gradient(ellipse at 50% 0%,#314b89 0,transparent 45%),linear-gradient(145deg,#0b1429,#101c38 55%,#0a1020);position:relative;overflow:hidden}
+#auth:before,#auth:after{content:"";position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}
+#auth:before{width:280px;height:280px;background:#5e83ff18;top:8%;left:-100px}
+#auth:after{width:360px;height:360px;background:#8b75ff15;right:-140px;bottom:-120px}
+.authbox{position:relative;z-index:1;width:min(460px,100%);padding:34px;background:linear-gradient(150deg,rgba(25,40,72,.96),rgba(15,25,47,.96));border:1px solid #a8c0ff2b;border-radius:26px;box-shadow:0 28px 90px #0008}
+.logo{display:flex;align-items:center;gap:11px;font-size:19px;letter-spacing:1.8px}
+.logo:before{content:"";display:inline-block;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#101d3a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M7 22Q19 15 32 24Q45 15 57 22V48Q44 41 32 51Q20 41 7 48Z' fill='%236b91ff'/%3E%3Cpath d='M32 24V51' stroke='white' stroke-width='3'/%3E%3Cpath d='M32 7L37 13L32 19L27 13Z' fill='%23ffd477'/%3E%3C/svg%3E") center/cover no-repeat;box-shadow:0 7px 20px #5576e855}
+.logo span{color:#9bb7ff}
+.authbox h1{font-size:30px;letter-spacing:-.8px;margin-top:24px}
+.authbox p{line-height:1.6}
+#app{background:transparent}
+aside{background:rgba(10,18,36,.88);backdrop-filter:blur(18px);border-right:1px solid var(--line)}
+aside .logo{padding:4px 3px}
+.nav{gap:8px}
+.nav button{border:1px solid transparent;border-radius:12px;padding:12px 13px}
+.nav button.active,.nav button:hover{background:linear-gradient(100deg,#263e70,#1a2b4c);border-color:#7597ff30;color:#fff}
+.top{background:rgba(10,16,32,.62);backdrop-filter:blur(16px);border-color:var(--line)}
+.content{max-width:1320px}
+.pagehead h1{letter-spacing:-.7px}
+.card,.chatbox{background:linear-gradient(145deg,rgba(24,37,65,.94),rgba(16,27,49,.96));border:1px solid var(--line);border-radius:19px;box-shadow:0 12px 35px #00000020}
+.card h3{letter-spacing:-.2px}
+.tile{transition:transform .18s ease,border-color .18s ease}
+.tile:hover{transform:translateY(-3px);border-color:#7899ff66}
+.pill{background:#233b68;color:#c5d5ff;border:1px solid #7899ff30}
+.chat-heading{background:linear-gradient(110deg,#203b6b,#15223d)}
+.messages{background:radial-gradient(ellipse at top,#1b3157 0,transparent 65%),#0b1529}
+.msg{background:#223452;border-color:#3a5278}
+.msg.mine{background:linear-gradient(135deg,#426ed0,#394eb2);border-color:#789aff}
+#toast{background:#263c63;border:1px solid #7899ff55;box-shadow:0 10px 30px #0007}
+@media(max-width:760px){
+ aside{background:rgba(10,18,36,.96);backdrop-filter:blur(18px)}
+ .authbox{padding:27px 21px}
+ .authbox h1{font-size:27px}
+}
+
 </style>
 </head>
 <body>
