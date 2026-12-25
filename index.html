@@ -10,7 +10,7 @@
 button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:650}
 button.secondary{background:#263247;color:#e9efff}button.danger{background:#642b39}
 input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:var(--text);outline:none}
-a{color:#8eafff}.muted{color:var(--muted)}.small{font-size:12px}.hidden{display:none!important}
+a{color:#8eafff}.auth-switch{display:inline;background:none;color:#8eafff;padding:0;border-radius:0;font-weight:650;text-decoration:underline}.muted{color:var(--muted)}.small{font-size:12px}.hidden{display:none!important}
 #auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#1b2b55 0,transparent 40%),var(--bg)}
 .authbox{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);padding:28px;border-radius:20px;box-shadow:0 20px 70px #0008}
 .logo{font-weight:900;letter-spacing:1.5px;font-size:22px}.logo span{color:#79a0ff}
@@ -42,7 +42,7 @@ main{min-width:0}.top{height:70px;border-bottom:1px solid var(--line);display:fl
    <select id="level"><option value="JHS">Junior High School (JHS)</option><option value="SHS">Senior High School (SHS)</option></select>
    <button id="authSubmit">Log in</button>
   </form>
-  <p style="margin:16px 0 0"> <span id="switchText">New here?</span> <a href="#" id="switchAuth">Create an account</a></p>
+  <p style="margin:16px 0 0"> <span id="switchText">New here?</span> <button type="button" class="auth-switch" id="switchAuth">Create an account</button></p>
   <p id="authError" class="small" style="color:#ff8995"></p>
  </div>
 </section>
