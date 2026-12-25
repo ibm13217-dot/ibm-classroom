@@ -401,8 +401,27 @@ function renderCallPanel(){
  panel.classList.remove("hidden");
 }
 async function leaveLiveCall(){
- const room=liveRoom;liveRoom=null;liveCallGroupId=null;
- if(room){try{await room.localParticipant.setCameraEnabled(false)}catch{}try{await room.disconnect()}catch{}}
+ const room=liveRoom,groupId=liveCallGroupId;
+ if(groupId&&activeCallData?.callerUid===currentUser?.uid){
+  try{
+   await updateDoc(doc(db,"studentGroups",groupId),{
+    activeCall:{status:"ended",type:liveCallType,callerUid:currentUser.uid,endedAt:serverTimestamp()}
+   });
+  }catch(err){
+   console.error("Could not update group call status:",err);
+   toast("You left the call, but the group call notice could not be updated.");
+  }
+ }
+ liveRoom=null;liveCallGroupId=null;activeCallData=null;
+ if(room){
+  try{await room.localParticipant.setCameraEnabled(false)}catch{}
+  try{await room.localParticipant.setMicrophoneEnabled(false)}catch{}
+  try{
+   room.remoteParticipants.forEach(p=>p.trackPublications.forEach(pub=>{if(pub.track)pub.track.detach().forEach(el=>el.remove())}));
+   room.localParticipant.trackPublications.forEach(pub=>{if(pub.track)pub.track.detach().forEach(el=>el.remove())});
+  }catch{}
+  try{await room.disconnect()}catch{}
+ }
  renderCallPanel();toast("You left the call");
 }
 
@@ -554,9 +573,21 @@ async function startGroupCall(g,type){
  try{
   const connected=await joinLiveCall(g.id,type);
   if(!connected)return;
-  await updateDoc(doc(db,"studentGroups",g.id),{activeCall:{status:"active",type,callerUid:currentUser.uid,callerName:userData.name||currentUser.displayName||"Student",startedAt:serverTimestamp()}});
+  const callData={status:"active",type,callerUid:currentUser.uid,callerName:userData.name||currentUser.displayName||"Student",startedAt:serverTimestamp()};
+  await updateDoc(doc(db,"studentGroups",g.id),{activeCall:callData});
+  activeCallData={...callData};
   const s=$("callStatus");if(s)s.textContent="Call started. Other group members can join from this group.";
- }catch(err){const s=$("callStatus");if(s)s.textContent="Could not start call: "+err.message;toast("Could not start call: "+err.message)}
+ }catch(err){
+  if(liveRoom&&liveCallGroupId===g.id){
+   const room=liveRoom;liveRoom=null;liveCallGroupId=null;
+   try{await room.localParticipant.setCameraEnabled(false)}catch{}
+   try{await room.localParticipant.setMicrophoneEnabled(false)}catch{}
+   try{await room.disconnect()}catch{}
+   renderCallPanel();
+  }
+  const s=$("callStatus");if(s)s.textContent="Could not start call: "+err.message;
+  toast("Call could not start: "+err.message);
+ }
 }
  async function renderGroupDetail(){
   const g=activeGroup;if(!g){render("groups");return}
