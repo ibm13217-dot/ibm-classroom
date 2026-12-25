@@ -176,7 +176,7 @@ const subjects = [
   {title:"Workshop safety",body:"Work safely by following instructions, wearing suitable protective equipment, keeping tools in good condition and maintaining a tidy workspace. Report damaged tools and never use equipment without proper guidance.",question:"What should you do if a tool is damaged?",options:["Use it quickly","Report it and stop using it","Give it to a younger student"],answer:1,explain:"Damaged tools can cause injuries and should be reported."}
  ]}
 ];
-function subjectKey(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}\nfunction phoneKey(v){let n=String(v||"").replace(/\\D/g,"");if(n.startsWith("0")&&n.length===10)n="233"+n.slice(1);else if(n.length===9)n="233"+n;return n}
+function subjectKey(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 let activeSubjectIndex=0,activeLessonIndex=0;
 let registering=false, currentUser=null, userData=null, stopChat=null, stopGroupChat=null, stopGroupDoc=null, currentPage="home", activeGroup=null, activeClassroom=null, liveRoom=null, liveCallGroupId=null, liveCallType="audio", activeCallData=null;
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2800)}
