@@ -25,7 +25,7 @@ main{min-width:0}.top{height:70px;border-bottom:1px solid var(--line);display:fl
 .messages{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}.msg{max-width:78%;background:#202d43;border-radius:13px;padding:10px 13px;align-self:flex-start}.msg.mine{align-self:flex-end;background:#244b9c}.msg .small{display:block;margin-top:5px;color:#c0cbe0}
 .composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.composer input{flex:1}
 .row{display:flex;gap:10px;align-items:center}.row>*{min-width:0}.grow{flex:1}.pill{background:#1d3156;color:#a9c3ff;border-radius:30px;padding:5px 10px;font-size:12px}
-.notice{padding:12px;border-radius:10px;background:#302918;color:#f5d99a;margin-bottom:14px}
+.notice{padding:12px;border-radius:10px;background:#302918;color:#f5d99a;margin-bottom:14px}.calltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}.calltile{position:relative;background:#080d16;border-radius:12px;overflow:hidden;min-height:120px}.calltile video{width:100%;height:100%;min-height:120px;object-fit:cover}.calltile span{position:absolute;left:8px;bottom:8px;background:#0009;padding:4px 7px;border-radius:6px;font-size:12px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#263247;padding:12px 18px;border-radius:12px;display:none;z-index:10}
 @media(max-width:760px){#app{grid-template-columns:1fr}aside{position:sticky;top:0;z-index:4;padding:9px;border-right:0;border-bottom:1px solid var(--line)}aside .logo,aside .profile{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px}.top{height:58px;padding:0 14px}.content{padding:17px}.pagehead h1{font-size:22px}}
 </style>
@@ -73,6 +73,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc, getDoc, getDocs, where, updateDoc, deleteDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { Room, RoomEvent } from "https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.esm.mjs";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCuWPIHkKEXbYiUr_XwwBWRE3nIV0oWWMg",
@@ -86,8 +87,46 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const subjects = [["Mathematics","📐"],["English Language","📚"],["Integrated Science","🔬"],["Social Studies","🌍"],["Computing","💻"],["ICT","🖥️"],["French","🇫🇷"],["Creative Arts","🎨"],["Religious & Moral Education","🤝"],["Career Technology","🛠️"]];
-let registering=false, currentUser=null, userData=null, stopChat=null, stopGroupChat=null, currentPage="home", activeGroup=null;
+let registering=false, currentUser=null, userData=null, stopChat=null, stopGroupChat=null, stopGroupDoc=null, currentPage="home", activeGroup=null, liveRoom=null, liveCallGroupId=null, liveCallType="audio", activeCallData=null;
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2800)}
+async function joinLiveCall(groupId,type){
+ if(liveRoom){toast("You are already in a call. Leave it first.");return}
+ const status=$("callStatus");if(status)status.textContent="Connecting to call…";
+ try{
+  const idToken=await currentUser.getIdToken();
+  const response=await fetch("/api/livekit-token",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({groupId})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Could not join call");
+  if(!data.url||!data.token)throw new Error("Calling service URL is missing. Check LIVEKIT_URL in Vercel.");
+  const room=new Room({adaptiveStream:true,dynacast:true});
+  liveRoom=room;liveCallGroupId=groupId;liveCallType=type;
+  room.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>attachCallTrack(track,participant.identity));
+  room.on(RoomEvent.TrackUnsubscribed,(track)=>track.detach().forEach(el=>el.remove()));
+  room.on(RoomEvent.Disconnected,()=>{if(liveRoom===room){liveRoom=null;liveCallGroupId=null;renderCallPanel()}});
+  await room.connect(data.url,data.token);
+  await room.localParticipant.setMicrophoneEnabled(true);
+  if(type==="video")await room.localParticipant.setCameraEnabled(true);
+  const panel=$("callPanel");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="row" style="justify-content:space-between"><strong>Connected to group call</strong><span class="pill">'+(type==="video"?"Video":"Voice")+'</span></div><div id="callTiles" class="calltiles"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="secondary" id="callMute">Mute mic</button>'+(type==="video"?'<button class="secondary" id="callCamera">Turn camera off</button>':"")+'<button class="danger" id="callLeave">Leave call</button></div>'}
+  room.remoteParticipants.forEach(p=>p.trackPublications.forEach(pub=>{if(pub.track)attachCallTrack(pub.track,p.identity)}));
+  if(type==="video"){const pub=Array.from(room.localParticipant.videoTrackPublications.values())[0];if(pub?.videoTrack)attachCallTrack(pub.videoTrack,"You")}
+  renderCallPanel();
+ }catch(err){if(liveRoom){try{liveRoom.disconnect()}catch{}liveRoom=null;liveCallGroupId=null}const s=$("callStatus");if(s)s.textContent="Call could not start: "+err.message;toast("Call error: "+err.message)}
+}
+function attachCallTrack(track,identity){
+ const tiles=$("callTiles");if(!tiles)return;
+ const el=track.attach();if(track.kind==="video"){const tile=document.createElement("div");tile.className="calltile";const label=document.createElement("span");label.textContent=identity;tile.appendChild(el);tile.appendChild(label);tiles.appendChild(tile)}else{el.autoplay=true;el.playsInline=true;document.body.appendChild(el)}
+}
+function renderCallPanel(){
+ const panel=$("callPanel");if(!panel)return;
+ if(!liveRoom){panel.classList.add("hidden");panel.innerHTML="";const s=$("callStatus");if(s)s.textContent="";return}
+ panel.classList.remove("hidden");
+}
+async function leaveLiveCall(){
+ const room=liveRoom;liveRoom=null;liveCallGroupId=null;
+ if(room){try{await room.localParticipant.setCameraEnabled(false)}catch{}try{await room.disconnect()}catch{}}
+ renderCallPanel();toast("You left the call");
+}
+
 function safe(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function setAuthMode(v){registering=v;$("authTitle").textContent=v?"Create your student account":"Welcome back";$("name").classList.toggle("hidden",!v);$("name").required=v;$("level").classList.toggle("hidden",!v);$("authSubmit").textContent=v?"Create account":"Log in";$("switchText").textContent=v?"Already have an account?":"New here?";$("switchAuth").textContent=v?"Log in":"Create an account";$("password").autocomplete=v?"new-password":"current-password";$("authError").textContent=""}
 $("switchAuth").onclick=e=>{e.preventDefault();setAuthMode(!registering)};
@@ -97,7 +136,7 @@ onAuthStateChanged(auth,async user=>{currentUser=user;if(!user){$("app").classLi
  try{const snap=await getDoc(doc(db,"users",user.uid));userData=snap.exists()?snap.data():{name:user.displayName||user.email,role:"student",level:"JHS"};if(!snap.exists())await setDoc(doc(db,"users",user.uid),{uid:user.uid,name:userData.name,email:user.email,role:"student",level:"JHS",createdAt:serverTimestamp()});$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("sideUser").textContent=userData.name+" · "+user.email;$("userLevel").textContent=(userData.level||"Student")+" · Student";render("home")}catch(e){$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("authError").textContent="You are signed in, but your profile could not load: "+(e.code||e.message||"Unknown error")+". Please check Firestore rules.";console.error("Profile loading failed:",e)}});
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(!b)return;document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x===b));render(b.dataset.page)};
 function pageHead(title,sub=""){return `<div class="pagehead"><div><h1>${title}</h1><div class="muted">${sub}</div></div></div>`}
-function render(page){currentPage=page;if(stopChat){stopChat();stopChat=null}if(stopGroupChat){stopGroupChat();stopGroupChat=null}const name=safe(userData?.name||"Student");$("welcome").textContent=page[0].toUpperCase()+page.slice(1);
+function render(page){currentPage=page;if(stopChat){stopChat();stopChat=null}if(stopGroupChat){stopGroupChat();stopGroupChat=null}if(stopGroupDoc){stopGroupDoc();stopGroupDoc=null}const name=safe(userData?.name||"Student");$("welcome").textContent=page[0].toUpperCase()+page.slice(1);
  if(page==="home")$("view").innerHTML=pageHead("Welcome, "+name+" 👋","Your learning space is ready.")+`<div class="grid"><div class="card"><div class="emoji">💬</div><h3>Class chat</h3><p class="muted">Talk with classmates in your shared room.</p><button data-go="chat">Open chat</button></div><div class="card"><div class="emoji">🏫</div><h3>Classrooms</h3><p class="muted">Find your classes and learning groups.</p><button data-go="classrooms">View classrooms</button></div><div class="card"><div class="emoji">🧠</div><h3>Self learning</h3><p class="muted">Explore your ten core subjects.</p><button data-go="subjects">Start learning</button></div></div><div class="card" style="margin-top:15px"><h3>Coming next</h3><p class="muted">Teacher-managed classrooms, assignments, file uploads, AI tutoring and live video lessons will be connected in the next development stage.</p></div>`;
  if(page==="subjects")$("view").innerHTML=pageHead("Learn subjects","Choose a subject to begin.")+`<div class="grid">${subjects.map(([s,em])=>`<div class="card tile"><div class="emoji">${em}</div><div><h3>${s}</h3><span class="muted small">Learning materials coming soon</span></div></div>`).join("")}</div>`;
  if(page==="chat"){$("view").innerHTML=pageHead("Class chat","A shared room for signed-in students.")+`<div class="notice">This is a shared class room. Do not post private information, passwords or personal contact details.</div><div class="chatbox"><div class="messages" id="messages"><p class="muted">Loading messages…</p></div><form class="composer" id="sendForm"><input id="message" maxlength="2000" placeholder="Write a message…" required><button>Send</button></form></div>`;startChat()}
@@ -116,13 +155,40 @@ async function renderGroups(){
   $("joinGroup").onsubmit=async e=>{e.preventDefault();const code=$("inviteCode").value.trim().toUpperCase();try{const found=await getDocs(query(collection(db,"studentGroups"),where("inviteCode","==",code)));if(found.empty){toast("That invite code was not found.");return}const d=found.docs[0];await updateDoc(doc(db,"studentGroups",d.id),{memberUids:arrayUnion(currentUser.uid)});toast("You joined "+(d.data().name||"the group"));$("joinGroup").reset();renderGroups()}catch(err){toast("Could not join group: "+err.message)}};
   try{const snap=await getDocs(query(collection(db,"studentGroups"),where("memberUids","array-contains",currentUser.uid)));const list=$("groupList");if(!list)return;if(snap.empty){list.innerHTML='<p class="muted">You have not joined any groups yet.</p>';return}list.innerHTML=snap.docs.map(d=>{const g=d.data();return `<div class="card"><div class="pill">${safe(g.subject||"Study group")}</div><h3>${safe(g.name||"Study group")}</h3><p class="muted">${safe(g.description||"No description")}</p><p class="small muted">${(g.memberUids||[]).length} member(s)</p><button data-open-group="${d.id}">Open group</button></div>`}).join("")}catch(err){$("groupList").innerHTML='<p class="muted">Could not load groups: '+safe(err.message)+'</p>'}
  }
+
+async function startGroupCall(g,type){
+ try{
+  const ref=doc(db,"studentGroups",g.id);
+  await updateDoc(ref,{activeCall:{status:"active",type,callerUid:currentUser.uid,callerName:userData.name||currentUser.displayName||"Student",startedAt:serverTimestamp()}});
+  const s=$("callStatus");if(s)s.textContent="Call started. Other group members can join from this group.";
+  await joinLiveCall(g.id,type);
+ }catch(err){const s=$("callStatus");if(s)s.textContent="Could not start call: "+err.message;toast("Could not start call: "+err.message)}
+}
  async function renderGroupDetail(){
   const g=activeGroup;if(!g){render("groups");return}
   if(stopGroupChat){stopGroupChat();stopGroupChat=null}
   $("view").innerHTML=pageHead(safe(g.name),"Invite code: "+safe(g.inviteCode||""))+
-  `<div class="card" style="margin-bottom:14px"><p class="muted">${safe(g.description||"")}</p><div class="row"><span class="pill">${safe(g.subject||"Study group")}</span><button class="secondary" id="copyInvite">Copy invite code</button><button class="secondary" id="backGroups">Back to groups</button></div></div><div class="chatbox"><div class="messages" id="groupMessages"><p class="muted">Loading group messages…</p></div><form class="composer" id="groupSend"><input id="groupMessage" maxlength="2000" placeholder="Message this group…" required><button>Send</button></form></div><div class="card" style="margin-top:14px"><h3>Group settings</h3><p class="muted small">Only the group creator can edit or delete this group. Members can leave at any time.</p><div class="row"><button class="secondary" id="leaveGroup">Leave group</button>${g.createdBy===currentUser.uid?'<button class="secondary" id="editGroup">Edit group</button><button class="danger" id="deleteGroup">Delete group</button>':""}</div></div>`;
+  `<div class="card" style="margin-bottom:14px"><p class="muted">${safe(g.description||"")}</p><div class="row"><span class="pill">${safe(g.subject||"Study group")}</span><button class="secondary" id="copyInvite">Copy invite code</button><button class="secondary" id="backGroups">Back to groups</button></div></div><div class="card" style="margin-bottom:14px"><h3>Group voice & video calls</h3><p class="muted small" id="callStatus">Start a call so group members can join.</p><div class="row" style="flex-wrap:wrap"><button id="startVoiceCall">Start voice call</button><button id="startVideoCall">Start video call</button></div><div id="incomingCall" class="notice hidden"></div><div id="callPanel" class="card hidden" style="margin-top:12px"></div></div><div class="chatbox"><div class="messages" id="groupMessages"><p class="muted">Loading group messages…</p></div><form class="composer" id="groupSend"><input id="groupMessage" maxlength="2000" placeholder="Message this group…" required><button>Send</button></form></div><div class="card" style="margin-top:14px"><h3>Group settings</h3><p class="muted small">Only the group creator can edit or delete this group. Members can leave at any time.</p><div class="row"><button class="secondary" id="leaveGroup">Leave group</button>${g.createdBy===currentUser.uid?'<button class="secondary" id="editGroup">Edit group</button><button class="danger" id="deleteGroup">Delete group</button>':""}</div></div>`;
   $("copyInvite").onclick=async()=>{try{await navigator.clipboard.writeText(g.inviteCode);toast("Invite code copied")}catch{toast("Invite code: "+g.inviteCode)}};
   $("backGroups").onclick=()=>render("groups");
+ $("startVoiceCall").onclick=()=>startGroupCall(g,"audio");
+ $("startVideoCall").onclick=()=>startGroupCall(g,"video");
+ $("callPanel").onclick=async e=>{
+  if(e.target.id==="callLeave"){await leaveLiveCall();return}
+  if(e.target.id==="callMute"&&liveRoom){const muted=liveRoom.localParticipant.isMicrophoneEnabled;await liveRoom.localParticipant.setMicrophoneEnabled(!muted);e.target.textContent=muted?"Mute mic":"Unmute mic"}
+  if(e.target.id==="callCamera"&&liveRoom){const on=liveRoom.localParticipant.isCameraEnabled;await liveRoom.localParticipant.setCameraEnabled(!on);e.target.textContent=on?"Turn camera on":"Turn camera off"}
+ };
+ stopGroupDoc=onSnapshot(doc(db,"studentGroups",g.id),snap=>{
+  if(!snap.exists())return;
+  const latest=snap.data(),call=latest.activeCall||null,box=$("incomingCall");
+  if(!box)return;
+  activeCallData=call;
+  if(call&&call.status==="active"&&call.callerUid!==currentUser.uid){
+   box.classList.remove("hidden");box.textContent=(call.callerName||"A group member")+" started a "+(call.type==="video"?"video":"voice")+" call. ";
+   const join=document.createElement("button");join.textContent="Join call";join.onclick=()=>joinLiveCall(g.id,call.type||"audio");box.appendChild(join);
+  }else{box.classList.add("hidden");box.textContent=""}
+ },err=>{const s=$("callStatus");if(s)s.textContent="Call updates unavailable: "+err.message});
+
   $("leaveGroup").onclick=async()=>{if(!confirm("Leave this group?"))return;try{await updateDoc(doc(db,"studentGroups",g.id),{memberUids:arrayRemove(currentUser.uid)});activeGroup=null;toast("You left the group");render("groups")}catch(err){toast("Could not leave: "+err.message)}};
   if(g.createdBy===currentUser.uid){
    $("editGroup").onclick=async()=>{const n=prompt("New group name",g.name||"");if(n===null||!n.trim())return;const desc=prompt("Group description",g.description||"");try{await updateDoc(doc(db,"studentGroups",g.id),{name:n.trim(),description:desc||""});activeGroup={...g,name:n.trim(),description:desc||""};renderGroupDetail()}catch(err){toast("Could not update group: "+err.message)}};
