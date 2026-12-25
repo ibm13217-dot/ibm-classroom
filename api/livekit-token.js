@@ -67,10 +67,22 @@ module.exports = async function handler(req, res) {
     if (!match) return res.status(401).json({ error: "Please sign in again" });
 
     const user = await verifyFirebaseToken(match[1]);
-    const room = String((req.body && req.body.room) || "").trim();
-    if (!/^[A-Za-z0-9_-]{1,100}$/.test(room)) {
-      return res.status(400).json({ error: "Invalid call room" });
+    const groupId = String((req.body && req.body.groupId) || "").trim();
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(groupId)) {
+      return res.status(400).json({ error: "Invalid study group" });
     }
+    const groupResponse = await fetch(
+      "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID +
+      "/databases/(default)/documents/studentGroups/" + encodeURIComponent(groupId),
+      { headers: { Authorization: "Bearer " + match[1] } }
+    );
+    if (!groupResponse.ok) return res.status(403).json({ error: "Study group not found or access denied" });
+    const group = await groupResponse.json();
+    const members = (((group.fields || {}).memberUids || {}).arrayValue || {}).values || [];
+    if (!members.some(item => item.stringValue === user.sub)) {
+      return res.status(403).json({ error: "You are not a member of this study group" });
+    }
+    const room = "ibm-group-" + groupId;
 
     const now = Math.floor(Date.now() / 1000);
     const header = { alg: "HS256", typ: "JWT" };
