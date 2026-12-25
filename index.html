@@ -27,7 +27,54 @@ main{min-width:0}.top{height:70px;border-bottom:1px solid var(--line);display:fl
 .row{display:flex;gap:10px;align-items:center}.row>*{min-width:0}.grow{flex:1}.pill{background:#1d3156;color:#a9c3ff;border-radius:30px;padding:5px 10px;font-size:12px}
 .notice{padding:12px;border-radius:10px;background:#302918;color:#f5d99a;margin-bottom:14px}.calltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}.calltile{position:relative;background:#080d16;border-radius:12px;overflow:hidden;min-height:120px}.calltile video{width:100%;height:100%;min-height:120px;object-fit:cover}.calltile span{position:absolute;left:8px;bottom:8px;background:#0009;padding:4px 7px;border-radius:6px;font-size:12px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#263247;padding:12px 18px;border-radius:12px;display:none;z-index:10}
-@media(max-width:760px){#app{grid-template-columns:1fr}aside{position:sticky;top:0;z-index:4;padding:9px;border-right:0;border-bottom:1px solid var(--line)}aside .logo,aside .profile{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px}.top{height:58px;padding:0 14px}.content{padding:17px}.pagehead h1{font-size:22px}}
+/* Responsive layout for tablets and phones */
+@media(max-width:760px){
+ html,body{width:100%;min-height:100%;overflow-x:hidden}
+ #app{grid-template-columns:minmax(0,1fr);min-height:100dvh}
+ aside{position:sticky;top:0;z-index:20;padding:8px 8px calc(8px + env(safe-area-inset-top));border-right:0;border-bottom:1px solid var(--line);gap:7px;background:#0d1422}
+ aside .logo,aside .profile{display:none}
+ .nav{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
+ .nav::-webkit-scrollbar{display:none}
+ .nav button{flex:0 0 auto;white-space:nowrap;text-align:center;padding:10px 12px;min-height:42px;font-size:13px}
+ aside>#logout{align-self:flex-end;padding:7px 12px;font-size:12px}
+ .top{height:auto;min-height:54px;padding:10px 14px;position:sticky;top:0;z-index:5;background:var(--bg)}
+ .content{width:100%;padding:14px 12px calc(24px + env(safe-area-inset-bottom));}
+ .pagehead{align-items:flex-start;flex-wrap:wrap;margin-bottom:16px;gap:10px}
+ .pagehead h1{font-size:22px;line-height:1.2}
+ .grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .card{padding:15px;border-radius:13px;min-width:0}
+ .tile{min-height:96px}
+ .row{flex-wrap:wrap}
+ .row>*{max-width:100%}
+ button{min-height:44px;padding:11px 14px}
+ input,textarea,select{min-height:46px;font-size:16px}
+ .authbox{padding:22px 18px;border-radius:16px}
+ #auth{min-height:100dvh;padding:14px}
+ .chatbox{height:calc(100dvh - 205px);min-height:300px;max-height:680px}
+ .messages{padding:10px;gap:8px}
+ .msg{max-width:88%;overflow-wrap:anywhere}
+ .composer{padding:9px;gap:7px}
+ .composer button{flex:0 0 auto}
+ .calltiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .calltile,.calltile video{min-height:110px}
+ #toast{width:calc(100% - 28px);max-width:440px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center}
+}
+@media(max-width:420px){
+ .content{padding-left:10px;padding-right:10px}
+ .nav button{padding:9px 10px;font-size:12px}
+ .top{padding-left:11px;padding-right:11px}
+ .top strong{font-size:14px}
+ .pill{font-size:11px;padding:4px 8px}
+ .card{padding:13px}
+ .calltiles{grid-template-columns:minmax(0,1fr)}
+ .pagehead h1{font-size:20px}
+ .authbox{padding:20px 15px}
+}
+@media(min-width:761px) and (max-width:1000px){
+ #app{grid-template-columns:205px minmax(0,1fr)}
+ aside{padding:16px 10px}
+ .content{padding:20px}
+}
 </style>
 </head>
 <body>
