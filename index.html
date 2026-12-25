@@ -5,6 +5,7 @@
 <title>IBM CLASSROOM — Learn Together</title>
 <meta name="description" content="IBM CLASSROOM — learn, connect and grow together. Your modern classroom for students and teachers.">
 <meta name="theme-color" content="#101a35">
+<link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2377a7ff'/%3E%3Cstop offset='1' stop-color='%234c5ee8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='30' fill='%230e1933'/%3E%3Cpath d='M22 43Q43 32 64 46Q85 32 106 43V91Q85 80 64 95Q43 80 22 91Z' fill='url(%23g)'/%3E%3Cpath d='M64 46V95M32 52Q46 47 56 54M72 54Q84 47 96 52' fill='none' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M64 20L72 29L64 38L56 29Z' fill='%23ffd477'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230e1933'/%3E%3Cpath d='M22 43Q43 32 64 46Q85 32 106 43V91Q85 80 64 95Q43 80 22 91Z' fill='%236b91ff'/%3E%3Cpath d='M64 46V95' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
 <style>
@@ -655,5 +656,14 @@ function renderSettings(){
  $("sendForm").onsubmit=async e=>{e.preventDefault();const input=$("message"),text=input.value.trim();if(!text)return;input.value="";try{await addDoc(collection(db,"classMessages"),{uid:currentUser.uid,name:userData.name||currentUser.displayName||"Student",text,createdAt:serverTimestamp()})}catch(err){toast("Message not sent: "+err.message);input.value=text}};
 }
 setAuthMode(false);
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch(error => {
+      console.error("IBM CLASSROOM service worker registration failed:", error);
+    });
+  });
+}
 </script>
 </body></html>
