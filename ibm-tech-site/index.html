@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="IBM TECH builds useful websites, digital products, education technology and AI-powered tools for people and businesses in Ghana.">
+  <title>IBM TECH — Practical digital solutions</title>
+  <link rel="icon" type="image/svg+xml" href="./ibm-tech-mark.svg">
+  <style>
+    :root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2d;--line:#20334a;--text:#f4f7fb;--muted:#a8b6c8;--blue:#69a7ff;--cyan:#68e0d0;--max:1120px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 78% 4%,#142c49 0,transparent 34%),var(--bg);color:var(--text);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:inherit;text-decoration:none}.wrap{width:min(var(--max),calc(100% - 40px));margin:auto}.top{position:sticky;top:0;z-index:10;background:#07111feF;border-bottom:1px solid #ffffff12;backdrop-filter:blur(16px)}
+    nav{height:76px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;gap:12px;align-items:center;font-weight:850;letter-spacing:.08em}.mark{width:38px;height:38px}.links{display:flex;gap:28px;align-items:center;color:var(--muted);font-size:14px}.links a:hover{color:white}.pill{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:999px;background:linear-gradient(110deg,var(--blue),var(--cyan));color:#06111e;font-weight:800;font-size:14px}.menu{display:none;background:none;border:1px solid var(--line);color:white;border-radius:10px;padding:8px 12px;font-size:20px}
+    .hero{padding:104px 0 86px}.eyebrow{display:inline-flex;gap:9px;align-items:center;color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}h1{font-size:clamp(44px,7vw,78px);line-height:1.04;letter-spacing:-.055em;max-width:850px;margin:24px 0}h1 span{background:linear-gradient(100deg,#80b5ff,#75ead9);background-clip:text;color:transparent}.lead{max-width:650px;color:var(--muted);font-size:19px}.actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:32px}.secondary{border:1px solid #52647a;border-radius:999px;padding:11px 18px;font-weight:700;font-size:14px}.note{margin-top:46px;color:#8294aa;font-size:13px}
+    section{padding:76px 0;border-top:1px solid #ffffff12}.section-head{max-width:650px;margin-bottom:34px}.kicker{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}h2{font-size:clamp(30px,4vw,44px);letter-spacing:-.04em;line-height:1.15;margin:12px 0}.section-head p,.card p,.about p{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.card{background:linear-gradient(145deg,#102239,#0a1727);border:1px solid var(--line);border-radius:20px;padding:26px;min-height:205px}.icon{width:44px;height:44px;border-radius:13px;background:#193653;color:var(--cyan);display:grid;place-items:center;font-size:21px;margin-bottom:18px}.card h3{margin:0;font-size:20px}.card p{margin:8px 0 0}.about{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}.statement{border:1px solid var(--line);border-radius:22px;padding:28px;background:linear-gradient(145deg,#102239,#0a1727)}.statement strong{display:block;font-size:24px;line-height:1.3}.statement small{display:block;color:var(--muted);margin-top:14px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.step{padding:22px;border:1px solid var(--line);border-radius:16px}.num{color:var(--cyan);font-weight:900;font-size:13px}.step h3{margin:10px 0 4px}.step p{margin:0;color:var(--muted);font-size:14px}
+    .contact{display:flex;justify-content:space-between;gap:28px;align-items:center;padding:34px;border:1px solid #35516d;border-radius:24px;background:linear-gradient(120deg,#122c48,#0d1b2d)}.contact p{color:var(--muted);margin-bottom:0}.contact-status{font-size:13px;color:#f4d28b;margin-top:12px}.footer{padding:28px 0;color:#8495a9;font-size:13px}.footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+    @media(max-width:700px){.wrap{width:min(var(--max),calc(100% - 30px))}.hero{padding:76px 0 64px}.links{display:none;position:absolute;left:15px;right:15px;top:68px;padding:18px;background:#0d1b2d;border:1px solid var(--line);border-radius:16px;flex-direction:column;align-items:stretch;gap:16px}.links.open{display:flex}.menu{display:block}.nav-cta{display:none}.grid,.about,.steps{grid-template-columns:1fr}.contact{align-items:flex-start;flex-direction:column}section{padding:58px 0}.lead{font-size:17px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  </style>
+</head>
+<body>
+  <header class="top"><nav class="wrap" aria-label="Main navigation">
+    <a class="brand" href="#home" aria-label="IBM TECH home"><img class="mark" src="./ibm-tech-mark.svg" alt=""><span>IBM TECH</span></a>
+    <div class="links" id="navlinks"><a href="#services">Services</a><a href="#about">About</a><a href="#work">Our approach</a><a href="#contact">Contact</a></div>
+    <a class="pill nav-cta" href="#contact">Start a project</a>
+    <button class="menu" id="menu" aria-label="Open navigation" aria-expanded="false" aria-controls="navlinks">☰</button>
+  </nav></header>
+  <main id="home">
+    <div class="wrap hero">
+      <div class="eyebrow"><span class="dot"></span> Independent digital studio · Ghana</div>
+      <h1>Technology that moves your ideas <span>forward.</span></h1>
+      <p class="lead">IBM TECH creates practical digital experiences — from professional websites and custom applications to education technology and AI-powered tools.</p>
+      <div class="actions"><a class="pill" href="#contact">Let's build something</a><a class="secondary" href="#services">Explore our services</a></div>
+      <p class="note">Thoughtful design. Useful technology. Solutions built around real needs.</p>
+    </div>
+    <section id="services"><div class="wrap">
+      <div class="section-head"><div class="kicker">What we do</div><h2>Digital tools for real-world work.</h2><p>We help schools, small businesses and growing teams use technology to work smarter and serve people better.</p></div>
+      <div class="grid">
+        <article class="card"><div class="icon" aria-hidden="true">⌘</div><h3>Websites & web apps</h3><p>Responsive business websites, landing pages, portals and custom web experiences.</p></article>
+        <article class="card"><div class="icon" aria-hidden="true">▣</div><h3>Mobile applications</h3><p>Useful mobile-first products that make services easier to access on the go.</p></article>
+        <article class="card"><div class="icon" aria-hidden="true">▤</div><h3>Education technology</h3><p>Digital classroom experiences that help teachers and students connect, learn and collaborate.</p></article>
+        <article class="card"><div class="icon" aria-hidden="true">✳</div><h3>AI & automation</h3><p>Practical AI-powered assistants and workflow improvements for everyday tasks.</p></article>
+      </div>
+    </div></section>
+    <section id="about"><div class="wrap about">
+      <div><div class="kicker">About IBM TECH</div><h2>Built with curiosity. Focused on usefulness.</h2><p>IBM TECH is an emerging software studio based in Ghana. Our focus is simple: understand the problem first, then create digital solutions that are clear, accessible and dependable.</p><p>We believe good technology should make life and work easier — not more complicated.</p></div>
+      <aside class="statement"><strong>“Start with the problem. Build the simplest useful solution. Keep making it better.”</strong><small>Our guiding principle</small></aside>
+    </div></section>
+    <section id="work"><div class="wrap">
+      <div class="section-head"><div class="kicker">How we work</div><h2>A clear process, from idea to launch.</h2><p>Every project starts with a conversation and a shared understanding of what success looks like.</p></div>
+      <div class="steps">
+        <article class="step"><div class="num">01 / DISCOVER</div><h3>Understand</h3><p>We learn about your goals, audience and the problem to solve.</p></article>
+        <article class="step"><div class="num">02 / BUILD</div><h3>Create</h3><p>We design and develop a focused solution, then test the important details.</p></article>
+        <article class="step"><div class="num">03 / IMPROVE</div><h3>Support</h3><p>We help you launch and identify sensible next improvements.</p></article>
+      </div>
+    </div></section>
+    <section id="contact"><div class="wrap"><div class="contact">
+      <div><div class="kicker">Have an idea?</div><h2>Let's make it useful.</h2><p>IBM TECH is preparing its project enquiry channels. Contact details will be published here before the site is promoted publicly.</p><div class="contact-status">Website preview — contact information still needs to be configured.</div></div>
+      <a class="secondary" href="#home">Back to top ↑</a>
+    </div></div></section>
+  </main>
+  <footer class="footer"><div class="wrap"><span>© <span id="year"></span> IBM TECH. All rights reserved.</span><span>Made with purpose in Ghana.</span></div></footer>
+  <script>
+    const menu=document.getElementById('menu');const links=document.getElementById('navlinks');
+    menu.addEventListener('click',()=>{const open=links.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Close navigation':'Open navigation');});
+    links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{links.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}));
+    document.getElementById('year').textContent=new Date().getFullYear();
+  </script>
+</body>
+</html>
