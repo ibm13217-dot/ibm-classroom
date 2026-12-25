@@ -119,7 +119,7 @@ main{min-width:0}.top{height:70px;border-bottom:1px solid var(--line);display:fl
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc, getDoc, getDocs, where, updateDoc, deleteDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 // LiveKit is loaded only when a student joins a call, so it does not slow down login.
 
 const firebaseConfig = {
@@ -396,10 +396,30 @@ async function startGroupCall(g,type){
   $("groupSend").onsubmit=async e=>{e.preventDefault();const input=$("groupMessage"),text=input.value.trim();if(!text)return;input.value="";try{await addDoc(collection(db,"studentGroups",g.id,"messages"),{uid:currentUser.uid,name:userData.name||currentUser.displayName||"Student",text,createdAt:serverTimestamp()})}catch(err){toast("Message not sent: "+err.message);input.value=text}};
  }
  function renderSettings(){
-  $("view").innerHTML=pageHead("Settings","Manage your IBM CLASSROOM account.")+`<div class="card" style="max-width:600px"><h3>Profile settings</h3><form id="profileSettings" class="stack"><label>Display name</label><input id="settingsName" value="${safe(userData?.name||"")}" required maxlength="80"><label>School level</label><select id="settingsLevel"><option value="JHS">Junior High School (JHS)</option><option value="SHS">Senior High School (SHS)</option></select><button>Save profile</button></form><hr style="border-color:var(--line);margin:22px 0"><h3>Change password</h3><form id="passwordSettings" class="stack"><input id="newPassword" type="password" minlength="6" placeholder="New password (at least 6 characters)" required><button>Update password</button></form><p class="muted small">For your safety, never share your password or invite codes publicly.</p></div>`;
+  $("view").innerHTML=pageHead("Settings","Manage your IBM CLASSROOM account.")+`<div class="card" style="max-width:600px"><h3>Profile settings</h3><form id="profileSettings" class="stack"><label>Display name</label><input id="settingsName" value="${safe(userData?.name||"")}" required maxlength="80"><label>School level</label><select id="settingsLevel"><option value="JHS">Junior High School (JHS)</option><option value="SHS">Senior High School (SHS)</option></select><button>Save profile</button></form><hr style="border-color:var(--line);margin:22px 0"><h3>Change password</h3><form id="passwordSettings" class="stack"><input id="newPassword" type="password" minlength="6" placeholder="New password (at least 6 characters)" required><button>Update password</button></form><p class="muted small">For your safety, never share your password or invite codes publicly.</p><hr style="border-color:var(--line);margin:22px 0"><h3 style="color:#ff8995">Delete or recreate account</h3><p class="muted small">This permanently deletes your sign-in account and profile. You can register again with the same email afterward. Existing classroom, group, messages and submissions may remain and are not automatically erased.</p><form id="accountDeleteForm" class="stack"><input id="deleteAccountPassword" type="password" placeholder="Current account password" autocomplete="current-password" required><input id="deleteConfirm" placeholder="Type DELETE to confirm" required><button id="deleteAccountButton" type="submit" class="danger">Permanently delete account</button></form></div>`;
   $("settingsLevel").value=userData?.level||"JHS";
   $("profileSettings").onsubmit=async e=>{e.preventDefault();const nm=$("settingsName").value.trim(),lv=$("settingsLevel").value;try{await updateDoc(doc(db,"users",currentUser.uid),{name:nm,level:lv});await updateProfile(currentUser,{displayName:nm});userData={...userData,name:nm,level:lv};$("sideUser").textContent=nm+" · "+currentUser.email;$("userLevel").textContent=lv+" · "+(userData.role==="teacher"?"Teacher":"Student");toast("Profile updated")}catch(err){toast("Could not save profile: "+err.message)}};
-  $("passwordSettings").onsubmit=async e=>{e.preventDefault();try{await updatePassword(currentUser,$("newPassword").value);$("passwordSettings").reset();toast("Password updated")}catch(err){toast(err.code==="auth/requires-recent-login"?"Please log out and log back in, then try again.":"Could not update password: "+err.message)}};
+  $("passwordSettings").onsubmit=async e=>{e.preventDefault();const btn=$("passwordSettings").querySelector("button");btn.disabled=true;try{await updatePassword(currentUser,$("newPassword").value);$("passwordSettings").reset();toast("Password updated")}catch(err){toast(err.code==="auth/requires-recent-login"?"Please log out and log back in, then try again.":"Could not update password: "+err.message)}finally{btn.disabled=false}};
+  $("view").querySelector("#accountDeleteForm").onsubmit=async e=>{
+   e.preventDefault();
+   const confirmation=$("deleteConfirm").value.trim();
+   const password=$("deleteAccountPassword").value;
+   const btn=$("deleteAccountButton");
+   if(confirmation!=="DELETE"){toast("Type DELETE exactly to confirm.");return}
+   if(!password){toast("Enter your current password to confirm your identity.");return}
+   if(!confirm("Permanently delete this IBM CLASSROOM account? You will be signed out and can register again, but existing classroom/group content may remain."))return;
+   btn.disabled=true;btn.textContent="Deleting account…";
+   try{
+    const credential=EmailAuthProvider.credential(currentUser.email,password);
+    await reauthenticateWithCredential(currentUser,credential);
+    await deleteDoc(doc(db,"users",currentUser.uid));
+    await deleteUser(currentUser);
+    toast("Account deleted. You can create a new account now.");
+   }catch(err){
+    const msg=err.code==="auth/wrong-password"||err.code==="auth/invalid-credential"?"Current password is incorrect.":err.code==="auth/requires-recent-login"?"Please log out, sign in again, and retry.":err.code==="auth/provider-already-linked"?"This account uses a different sign-in method. Contact support to delete it securely.":"Could not delete account: "+err.message;
+    toast(msg);
+   }finally{btn.disabled=false;btn.textContent="Permanently delete account"}
+  };
  }
  $("view").onclick=async e=>{
  const nav=e.target.closest("[data-go]");if(nav){document.querySelector(`#nav [data-page="${nav.dataset.go}"]`).click();return}
