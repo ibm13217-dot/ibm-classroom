@@ -73,7 +73,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc, getDoc, getDocs, where, updateDoc, deleteDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { Room, RoomEvent } from "https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.esm.mjs";
+// LiveKit is loaded only when a student joins a call, so it does not slow down login.
 
 const firebaseConfig = {
   apiKey: "AIzaSyCuWPIHkKEXbYiUr_XwwBWRE3nIV0oWWMg",
@@ -134,8 +134,10 @@ let registering=false, currentUser=null, userData=null, stopChat=null, stopGroup
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2800)}
 async function joinLiveCall(groupId,type){
  if(liveRoom){toast("You are already in a call. Leave it first.");return}
- const status=$("callStatus");if(status)status.textContent="Connecting to call…";
+ const status=$("callStatus");if(status)status.textContent="Loading calling tools…";
  try{
+  const {Room,RoomEvent}=await import("https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.esm.mjs");
+  if(status)status.textContent="Connecting to call…";
   const idToken=await currentUser.getIdToken();
   const response=await fetch("/api/livekit-token",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({groupId})});
   const data=await response.json();
