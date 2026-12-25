@@ -276,7 +276,7 @@ function render(page){currentPage=page;if(stopChat){stopChat();stopChat=null}if(
  if(page==="subjectDetail")renderSubjectDetail();
  if(page==="chat"){$("view").innerHTML=pageHead("Class chat","A shared space for your classmates.")+`<div class="notice">Keep the conversation respectful. Never share passwords, verification codes or private information here.</div><div class="chatbox"><div class="chat-heading"><strong>💬 Class community</strong><p>Ask questions, share ideas and help one another learn.</p></div><div class="messages" id="messages"><p class="muted">Loading class conversation…</p></div><form class="composer" id="sendForm"><input id="message" maxlength="2000" placeholder="Write a message to your class…" required><button>Send message</button></form></div>`;startChat()}
  if(page==="classrooms")renderClassrooms();
- if(page==="groups")renderGroups();
+ if(page==="groups")renderGroups();\n if(page==="friends")renderFriends();
  if(page==="groupDetail")renderGroupDetail();
  if(page==="settings")renderSettings();
  if(page==="assignments")renderAssignments();
@@ -396,7 +396,55 @@ async function startGroupCall(g,type){
   stopGroupChat=onSnapshot(q,snap=>{const box=$("groupMessages");if(!box)return;box.innerHTML="";snap.forEach(d=>{const m=d.data(),el=document.createElement("div");el.className="msg"+(m.uid===currentUser.uid?" mine":"");el.innerHTML=`<strong>${safe(m.name||"Student")}</strong><div>${safe(m.text||"")}</div><span class="small">${m.createdAt?.toDate?m.createdAt.toDate().toLocaleString():"Sending…"}</span>`;box.appendChild(el)});box.scrollTop=box.scrollHeight},err=>toast("Group chat error: "+err.message));
   $("groupSend").onsubmit=async e=>{e.preventDefault();const input=$("groupMessage"),text=input.value.trim();if(!text)return;input.value="";try{await addDoc(collection(db,"studentGroups",g.id,"messages"),{uid:currentUser.uid,name:userData.name||currentUser.displayName||"Student",text,createdAt:serverTimestamp()})}catch(err){toast("Message not sent: "+err.message);input.value=text}};
  }
- function renderSettings(){
+ 
+function normalizePhone(value){
+ let digits=String(value||"").replace(/[^0-9]/g,"");
+ if(digits.startsWith("0")&&digits.length===10)digits="233"+digits.slice(1);
+ if(digits.startsWith("233")&&digits.length===12)return "+"+digits;
+ if(digits.length>=10&&digits.length<=15)return "+"+digits;
+ throw new Error("Enter a valid phone number with country code, e.g. +233XXXXXXXXX.");
+}
+async function renderFriends(){
+ const myRef=doc(db,"users",currentUser.uid);
+ const phoneBox='<div class="card" style="margin-bottom:14px"><h3>📱 Your phone number</h3><p class="muted small">Add your number so classmates who know it can find you. Your number is only shared with people after you accept their friend request.</p><form id="friendPhoneForm" class="stack"><input id="friendPhone" type="tel" placeholder="+233XXXXXXXXX" value="'+safe(userData.phoneNumber||"")+'" required><label class="row"><input id="phoneDiscoverable" type="checkbox" style="width:auto" '+(userData.phoneDiscoverable?"checked":"")+'><span>Allow people who know my number to find me</span></label><button>Save phone settings</button></form></div>';
+ $("view").innerHTML=pageHead("Friends","Find classmates by phone number, send requests and build your study circle.")+phoneBox+
+ '<div class="card" style="margin-bottom:14px"><h3>🔎 Find a friend</h3><form id="findFriendForm" class="row"><input id="findFriendPhone" type="tel" placeholder="Enter their phone number" required><button>Find</button></form><p id="friendLookupStatus" class="small muted" aria-live="polite"></p><div id="friendLookupResult"></div></div>'+
+ '<div class="grid"><div class="card"><h3>📨 Friend requests</h3><div id="friendRequests" class="stack"><p class="muted small">Loading requests…</p></div></div><div class="card"><h3>🤝 My friends</h3><div id="friendList" class="stack"><p class="muted small">Loading friends…</p></div></div></div>';
+ $("friendPhoneForm").onsubmit=async e=>{
+  e.preventDefault();const b=e.submitter;b.disabled=true;
+  try{const phone=normalizePhone($("friendPhone").value),discoverable=$("phoneDiscoverable").checked;
+   await updateDoc(myRef,{phoneNumber:phone,phoneDiscoverable:discoverable});
+   if(discoverable)await setDoc(doc(db,"phoneDirectory",phone.replace(/\D/g,"")),{uid:currentUser.uid,name:userData.name||currentUser.displayName||"Student",updatedAt:serverTimestamp()});
+   else {try{await deleteDoc(doc(db,"phoneDirectory",phone.replace(/\D/g,"")))}catch{}}
+   userData={...userData,phoneNumber:phone,phoneDiscoverable:discoverable};toast("Phone settings saved");
+  }catch(err){toast("Could not save phone settings: "+err.message)}finally{b.disabled=false}
+ };
+ $("findFriendForm").onsubmit=async e=>{
+  e.preventDefault();const status=$("friendLookupStatus"),result=$("friendLookupResult");status.textContent="Searching…";result.innerHTML="";
+  try{const phone=normalizePhone($("findFriendPhone").value),key=phone.replace(/\D/g,"");
+   const found=await getDoc(doc(db,"phoneDirectory",key));
+   if(!found.exists()){status.textContent="No account found with that number, or the person has not enabled phone discovery.";return}
+   const person=found.data();if(person.uid===currentUser.uid){status.textContent="That's your own number.";return}
+   const existing=await getDoc(doc(db,"friendships",currentUser.uid,"friends",person.uid));
+   if(existing.exists()){status.textContent="You are already friends.";return}
+   const reqId=currentUser.uid+"_"+person.uid,reverseId=person.uid+"_"+currentUser.uid;
+   const pending=await getDoc(doc(db,"friendRequests",reverseId));
+   if(pending.exists()){status.textContent="This person has already sent you a request. Check Friend requests.";return}
+   result.innerHTML='<div class="card" style="margin-top:10px"><strong>'+safe(person.name||"IBM CLASSROOM student")+'</strong><p class="small muted">Phone number matched</p><button id="sendFriendRequest">Send friend request</button></div>';
+   $("sendFriendRequest").onclick=async()=>{const btn=$("sendFriendRequest");btn.disabled=true;try{await setDoc(doc(db,"friendRequests",reqId),{senderUid:currentUser.uid,senderName:userData.name||currentUser.displayName||"Student",recipientUid:person.uid,createdAt:serverTimestamp(),status:"pending"});status.textContent="Friend request sent.";result.innerHTML=""}catch(err){btn.disabled=false;status.textContent="Could not send request: "+err.message}};
+  }catch(err){status.textContent=err.message}
+ };
+ try{
+  const [requests,friends]=await Promise.all([
+   getDocs(query(collection(db,"friendRequests"),where("recipientUid","==",currentUser.uid),where("status","==","pending"))),
+   getDocs(collection(db,"friendships",currentUser.uid,"friends"))
+  ]);
+  const rb=$("friendRequests"),fb=$("friendList");
+  rb.innerHTML=requests.empty?'<p class="muted small">No new friend requests.</p>':requests.docs.map(d=>'<div class="card"><strong>'+safe(d.data().senderName||"Student")+'</strong><p class="small muted">Wants to connect with you</p><div class="row"><button data-accept-friend="'+d.id+'">Accept</button><button class="secondary" data-decline-friend="'+d.id+'">Decline</button></div></div>').join("");
+  fb.innerHTML=friends.empty?'<p class="muted small">No friends yet. Find someone by phone number above.</p>':friends.docs.map(d=>'<div class="card"><strong>'+safe(d.data().name||"Student")+'</strong><p class="small muted">'+safe(d.data().phoneNumber||"Phone not shared")+'</p><button class="secondary" data-remove-friend="'+d.id+'">Remove friend</button></div>').join("");
+ }catch(err){$("friendRequests").innerHTML='<p class="muted small">Could not load friend data: '+safe(err.message)+'</p>'}
+}
+function renderSettings(){
   $("view").innerHTML=pageHead("Settings","Manage your IBM CLASSROOM account.")+`<div class="card" style="max-width:600px"><h3>Profile settings</h3><form id="profileSettings" class="stack"><label>Display name</label><input id="settingsName" value="${safe(userData?.name||"")}" required maxlength="80"><label>School level</label><select id="settingsLevel"><option value="JHS">Junior High School (JHS)</option><option value="SHS">Senior High School (SHS)</option></select><button>Save profile</button></form><hr style="border-color:var(--line);margin:22px 0"><h3>Change password</h3><form id="passwordSettings" class="stack"><input id="newPassword" type="password" minlength="6" placeholder="New password (at least 6 characters)" required><button>Update password</button></form><p class="muted small">For your safety, never share your password or invite codes publicly.</p><hr style="border-color:var(--line);margin:22px 0"><h3 style="color:#ff8995">Delete or recreate account</h3><p class="muted small">This permanently deletes your sign-in account and profile. You can register again with the same email afterward. Existing classroom, group, messages and submissions may remain and are not automatically erased.</p><form id="accountDeleteForm" class="stack"><input id="deleteAccountPassword" type="password" placeholder="Current account password" autocomplete="current-password" required><input id="deleteConfirm" placeholder="Type DELETE to confirm" required><button id="deleteAccountButton" type="submit" class="danger">Permanently delete account</button></form></div>`;
   $("settingsLevel").value=userData?.level||"JHS";
   $("profileSettings").onsubmit=async e=>{e.preventDefault();const nm=$("settingsName").value.trim(),lv=$("settingsLevel").value;try{await updateDoc(doc(db,"users",currentUser.uid),{name:nm,level:lv});await updateProfile(currentUser,{displayName:nm});userData={...userData,name:nm,level:lv};$("sideUser").textContent=nm+" · "+currentUser.email;$("userLevel").textContent=lv+" · "+(userData.role==="teacher"?"Teacher":"Student");toast("Profile updated")}catch(err){toast("Could not save profile: "+err.message)}};
@@ -431,6 +479,13 @@ async function startGroupCall(g,type){
 
  const cls=e.target.closest("[data-open-class]");if(cls){getDoc(doc(db,"classrooms",cls.dataset.openClass)).then(s=>{if(!s.exists()){toast("Classroom no longer exists");return}activeClassroom={id:s.id,...s.data()};renderClassroomDetail()}).catch(err=>toast(err.message));return}
  const sub=e.target.closest("[data-view-submissions]");if(sub){const card=sub.closest("article");const classId=activeClassroom?.id;if(classId)showSubmissions(classId,sub.dataset.viewSubmissions);return}
+ 
+ const accept=e.target.closest("[data-accept-friend]");
+ if(accept){const reqRef=doc(db,"friendRequests",accept.dataset.acceptFriend);try{const s=await getDoc(reqRef);if(!s.exists())throw new Error("Request no longer exists");const v=s.data();const myPhone=userData.phoneNumber||"",theirPhone=(await getDoc(doc(db,"users",v.senderUid))).data()?.phoneNumber||"";await setDoc(doc(db,"friendships",currentUser.uid,"friends",v.senderUid),{uid:v.senderUid,name:v.senderName||"Student",phoneNumber:theirPhone,addedAt:serverTimestamp()});await setDoc(doc(db,"friendships",v.senderUid,"friends",currentUser.uid),{uid:currentUser.uid,name:userData.name||currentUser.displayName||"Student",phoneNumber:myPhone,addedAt:serverTimestamp()});await deleteDoc(reqRef);toast("Friend added");renderFriends()}catch(err){toast("Could not accept request: "+err.message)}return}
+ const decline=e.target.closest("[data-decline-friend]");
+ if(decline){try{await deleteDoc(doc(db,"friendRequests",decline.dataset.declineFriend));toast("Request declined");renderFriends()}catch(err){toast(err.message)}return}
+ const remove=e.target.closest("[data-remove-friend]");
+ if(remove){const other=remove.dataset.removeFriend;if(!confirm("Remove this friend?"))return;try{await deleteDoc(doc(db,"friendships",currentUser.uid,"friends",other));await deleteDoc(doc(db,"friendships",other,"friends",currentUser.uid));toast("Friend removed");renderFriends()}catch(err){toast("Could not remove friend: "+err.message)}return}
  const g=e.target.closest("[data-open-group]");if(g){getDoc(doc(db,"studentGroups",g.dataset.openGroup)).then(s=>{if(!s.exists()){toast("Group no longer exists");return}activeGroup={id:s.id,...s.data()};render("groupDetail")}).catch(err=>toast(err.message))}
 
 };
