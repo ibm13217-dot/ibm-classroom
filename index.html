@@ -276,7 +276,7 @@ function render(page){currentPage=page;if(stopChat){stopChat();stopChat=null}if(
  if(page==="subjectDetail")renderSubjectDetail();
  if(page==="chat"){$("view").innerHTML=pageHead("Class chat","A shared space for your classmates.")+`<div class="notice">Keep the conversation respectful. Never share passwords, verification codes or private information here.</div><div class="chatbox"><div class="chat-heading"><strong>💬 Class community</strong><p>Ask questions, share ideas and help one another learn.</p></div><div class="messages" id="messages"><p class="muted">Loading class conversation…</p></div><form class="composer" id="sendForm"><input id="message" maxlength="2000" placeholder="Write a message to your class…" required><button>Send message</button></form></div>`;startChat()}
  if(page==="classrooms")renderClassrooms();
- if(page==="groups")renderGroups();\n  if(page==="friends")renderFriends();
+ if(page==="groups")renderGroups();
  if(page==="groupDetail")renderGroupDetail();
  if(page==="settings")renderSettings();
  if(page==="assignments")renderAssignments();
