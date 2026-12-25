@@ -238,7 +238,7 @@ onAuthStateChanged(auth,user=>{
  userData={name:user.displayName||user.email,role:"student",level:"JHS"};
  $("auth").classList.add("hidden");$("app").classList.remove("hidden");
  $("sideUser").textContent=userData.name+" · "+user.email;
- $("userLevel").textContent="JHS · Student";
+ $("userLevel").textContent=(userData.level||"JHS")+" · "+(userData.role==="teacher"?"Teacher":"Student");
  render("home");
  getDoc(doc(db,"users",user.uid)).then(async snap=>{
   if(currentUser?.uid!==user.uid)return;
@@ -246,7 +246,7 @@ onAuthStateChanged(auth,user=>{
   else await setDoc(doc(db,"users",user.uid),{uid:user.uid,name:userData.name,email:user.email,level:"JHS",role:"student",createdAt:serverTimestamp()});
   if(currentUser?.uid!==user.uid)return;
   $("sideUser").textContent=(userData.name||user.email)+" · "+user.email;
-  $("userLevel").textContent=(userData.level||"Student")+" · Student";
+  $("userLevel").textContent=(userData.level||"JHS")+" · "+(userData.role==="teacher"?"Teacher":"Student");
   if(currentPage==="home")render("home");
  }).catch(e=>{
   console.error("Profile loading failed:",e);
@@ -279,7 +279,7 @@ function render(page){currentPage=page;if(stopChat){stopChat();stopChat=null}if(
  if(page==="groupDetail")renderGroupDetail();
  if(page==="settings")renderSettings();
  if(page==="assignments")renderAssignments();
- if(page==="profile")$("view").innerHTML=pageHead("My profile","Your account information.")+`<div class="card"><h3>${name}</h3><p class="muted">${safe(currentUser.email)}</p><p>School level: ${safe(userData?.level||"Not set")}</p><p>Account type: Student</p></div>`;
+ if(page==="profile")$("view").innerHTML=pageHead("My profile","Your account information.")+`<div class="card"><h3>${name}</h3><p class="muted">${safe(currentUser.email)}</p><p>School level: ${safe(userData?.level||"Not set")}</p><p>Account type: ${safe(userData?.role==="teacher"?"Teacher":"Student")}</p></div>`;
 }
 $("view").onclick=e=>{const b=e.target.closest("[data-go]");if(b){document.querySelector(`#nav [data-page="${b.dataset.go}"]`).click()}};
 
@@ -398,7 +398,7 @@ async function startGroupCall(g,type){
  function renderSettings(){
   $("view").innerHTML=pageHead("Settings","Manage your IBM CLASSROOM account.")+`<div class="card" style="max-width:600px"><h3>Profile settings</h3><form id="profileSettings" class="stack"><label>Display name</label><input id="settingsName" value="${safe(userData?.name||"")}" required maxlength="80"><label>School level</label><select id="settingsLevel"><option value="JHS">Junior High School (JHS)</option><option value="SHS">Senior High School (SHS)</option></select><button>Save profile</button></form><hr style="border-color:var(--line);margin:22px 0"><h3>Change password</h3><form id="passwordSettings" class="stack"><input id="newPassword" type="password" minlength="6" placeholder="New password (at least 6 characters)" required><button>Update password</button></form><p class="muted small">For your safety, never share your password or invite codes publicly.</p></div>`;
   $("settingsLevel").value=userData?.level||"JHS";
-  $("profileSettings").onsubmit=async e=>{e.preventDefault();const nm=$("settingsName").value.trim(),lv=$("settingsLevel").value;try{await updateDoc(doc(db,"users",currentUser.uid),{name:nm,level:lv});await updateProfile(currentUser,{displayName:nm});userData={...userData,name:nm,level:lv};$("sideUser").textContent=nm+" · "+currentUser.email;$("userLevel").textContent=lv+" · Student";toast("Profile updated")}catch(err){toast("Could not save profile: "+err.message)}};
+  $("profileSettings").onsubmit=async e=>{e.preventDefault();const nm=$("settingsName").value.trim(),lv=$("settingsLevel").value;try{await updateDoc(doc(db,"users",currentUser.uid),{name:nm,level:lv});await updateProfile(currentUser,{displayName:nm});userData={...userData,name:nm,level:lv};$("sideUser").textContent=nm+" · "+currentUser.email;$("userLevel").textContent=lv+" · "+(userData.role==="teacher"?"Teacher":"Student");toast("Profile updated")}catch(err){toast("Could not save profile: "+err.message)}};
   $("passwordSettings").onsubmit=async e=>{e.preventDefault();try{await updatePassword(currentUser,$("newPassword").value);$("passwordSettings").reset();toast("Password updated")}catch(err){toast(err.code==="auth/requires-recent-login"?"Please log out and log back in, then try again.":"Could not update password: "+err.message)}};
  }
  $("view").onclick=async e=>{
