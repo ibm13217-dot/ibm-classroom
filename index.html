@@ -177,7 +177,7 @@ const subjects = [
 ];
 function subjectKey(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 let activeSubjectIndex=0,activeLessonIndex=0;
-let registering=false, currentUser=null, userData=null, stopChat=null, stopGroupChat=null, stopGroupDoc=null, currentPage="home", activeGroup=null, liveRoom=null, liveCallGroupId=null, liveCallType="audio", activeCallData=null;
+let registering=false, currentUser=null, userData=null, stopChat=null, stopGroupChat=null, stopGroupDoc=null, currentPage="home", activeGroup=null, activeClassroom=null, liveRoom=null, liveCallGroupId=null, liveCallType="audio", activeCallData=null;
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2800)}
 async function joinLiveCall(groupId,type){
  if(liveRoom){toast("You are already in a call. Leave it first.");return}
@@ -270,18 +270,81 @@ function renderSubjectDetail(){
  (activeLessonIndex>=0&&s.lessons[activeLessonIndex]?'<div class="card"><h2>'+safe(s.lessons[activeLessonIndex].title)+'</h2><p style="line-height:1.7;white-space:pre-line">'+safe(s.lessons[activeLessonIndex].body)+'</p><hr style="border-color:var(--line);margin:18px 0"><h3>Quick practice</h3><p>'+safe(s.lessons[activeLessonIndex].question)+'</p><div class="stack">'+s.lessons[activeLessonIndex].options.map((o,i)=>'<button class="secondary" data-answer="'+i+'" style="text-align:left">'+safe(o)+'</button>').join("")+'</div><p id="quizFeedback" class="small muted" aria-live="polite"></p></div>':'<div class="card"><p>Select a lesson above to begin.</p></div>');
 }
 function render(page){currentPage=page;if(stopChat){stopChat();stopChat=null}if(stopGroupChat){stopGroupChat();stopGroupChat=null}if(stopGroupDoc){stopGroupDoc();stopGroupDoc=null}const name=safe(userData?.name||"Student");$("welcome").textContent=page[0].toUpperCase()+page.slice(1);
- if(page==="home")$("view").innerHTML=pageHead("Welcome, "+name+" 👋","Your learning space is ready.")+`<div class="grid"><div class="card"><div class="emoji">💬</div><h3>Class chat</h3><p class="muted">Talk with classmates in your shared room.</p><button data-go="chat">Open chat</button></div><div class="card"><div class="emoji">🏫</div><h3>Classrooms</h3><p class="muted">Find your classes and learning groups.</p><button data-go="classrooms">View classrooms</button></div><div class="card"><div class="emoji">🧠</div><h3>Self learning</h3><p class="muted">Explore your ten core subjects.</p><button data-go="subjects">Start learning</button></div></div><div class="card" style="margin-top:15px"><h3>Coming next</h3><p class="muted">Teacher-managed classrooms, assignments, file uploads, AI tutoring and live video lessons will be connected in the next development stage.</p></div>`;
+ if(page==="home")$("view").innerHTML=pageHead("Welcome, "+name+" 👋","Your learning space is ready.")+`<div class="grid"><div class="card"><div class="emoji">💬</div><h3>Class chat</h3><p class="muted">Talk with classmates in your shared room.</p><button data-go="chat">Open chat</button></div><div class="card"><div class="emoji">🏫</div><h3>Classrooms</h3><p class="muted">Find your classes and learning groups.</p><button data-go="classrooms">View classrooms</button></div><div class="card"><div class="emoji">🧠</div><h3>Self learning</h3><p class="muted">Explore your ten core subjects.</p><button data-go="subjects">Start learning</button></div></div><div class="card" style="margin-top:15px"><h3>Your learning tools</h3><p class="muted">Join a teacher classroom, read lesson notes, complete assignments and check your marked work.</p><div class="row"><button data-go="classrooms">Open classrooms</button><button class="secondary" data-go="assignments">View assignments</button></div></div>`;
  if(page==="subjects")renderSubjects();
  if(page==="subjectDetail")renderSubjectDetail();
  if(page==="chat"){$("view").innerHTML=pageHead("Class chat","A shared room for signed-in students.")+`<div class="notice">This is a shared class room. Do not post private information, passwords or personal contact details.</div><div class="chatbox"><div class="messages" id="messages"><p class="muted">Loading messages…</p></div><form class="composer" id="sendForm"><input id="message" maxlength="2000" placeholder="Write a message…" required><button>Send</button></form></div>`;startChat()}
- if(page==="classrooms")$("view").innerHTML=pageHead("Classrooms","Teacher-managed learning spaces.")+`<div class="card"><h3>Teacher classrooms</h3><p class="muted">Teacher-managed classrooms are still being built. Use Study groups to create a student-led learning group now.</p></div>`;
+ if(page==="classrooms")renderClassrooms();
  if(page==="groups")renderGroups();
  if(page==="groupDetail")renderGroupDetail();
  if(page==="settings")renderSettings();
- if(page==="assignments")$("view").innerHTML=pageHead("Assignments","Tasks from your teachers.")+`<div class="card"><h3>No assignments yet</h3><p class="muted">When your teacher posts work to your classroom, it will appear here.</p></div>`;
+ if(page==="assignments")renderAssignments();
  if(page==="profile")$("view").innerHTML=pageHead("My profile","Your account information.")+`<div class="card"><h3>${name}</h3><p class="muted">${safe(currentUser.email)}</p><p>School level: ${safe(userData?.level||"Not set")}</p><p>Account type: Student</p></div>`;
 }
 $("view").onclick=e=>{const b=e.target.closest("[data-go]");if(b){document.querySelector(`#nav [data-page="${b.dataset.go}"]`).click()}};
+
+async function renderClassrooms(){
+ const teacher=userData?.role==="teacher";
+ $("view").innerHTML=pageHead("Classrooms",teacher?"Create and manage your teaching spaces.":"Join a classroom with the code from your teacher.")+
+ (teacher?'<div class="card" style="margin-bottom:14px"><h3>Create a classroom</h3><form id="classCreate" class="stack"><input id="className" maxlength="80" placeholder="Classroom name (e.g. JHS 2A)" required><input id="classSubject" maxlength="60" placeholder="Subject (e.g. Mathematics)" required><textarea id="classDescription" maxlength="300" placeholder="Short classroom description"></textarea><button>Create classroom</button></form></div>':'<div class="card" style="margin-bottom:14px"><h3>Join a classroom</h3><form id="classJoin" class="stack"><input id="classCode" maxlength="10" placeholder="Enter your teacher's invite code" required><button>Join classroom</button></form></div>')+
+ '<div id="classList" class="grid"><p class="muted">Loading classrooms…</p></div>';
+ const list=$("classList");
+ if(teacher){
+  $("classCreate").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const code=Math.random().toString(36).slice(2,8).toUpperCase();const ref=await addDoc(collection(db,"classrooms"),{name:$("className").value.trim(),subject:$("classSubject").value.trim(),description:$("classDescription").value.trim(),teacherUid:currentUser.uid,teacherName:userData.name||currentUser.email,memberUids:[currentUser.uid],inviteCode:code,createdAt:serverTimestamp()});toast("Classroom created. Invite code: "+code);activeClassroom={id:ref.id,name:$("className").value.trim(),subject:$("classSubject").value.trim(),description:$("classDescription").value.trim(),teacherUid:currentUser.uid,memberUids:[currentUser.uid],inviteCode:code};renderClassroomDetail()}catch(err){toast("Could not create classroom: "+err.message)}finally{b.disabled=false}};
+ }else{
+  $("classJoin").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const code=$("classCode").value.trim().toUpperCase();const found=await getDocs(query(collection(db,"classrooms"),where("inviteCode","==",code),limit(1)));if(found.empty)throw new Error("No classroom found with that code.");const d=found.docs[0];await updateDoc(doc(db,"classrooms",d.id),{memberUids:arrayUnion(currentUser.uid)});toast("You joined "+d.data().name);renderClassrooms()}catch(err){toast("Could not join: "+err.message)}finally{b.disabled=false}};
+ }
+ try{
+  const q=teacher?query(collection(db,"classrooms"),where("teacherUid","==",currentUser.uid)):query(collection(db,"classrooms"),where("memberUids","array-contains",currentUser.uid));
+  const snap=await getDocs(q);if(!list)return;
+  if(snap.empty){list.innerHTML='<p class="muted">No classrooms yet. '+(teacher?'Create your first classroom above.':'Ask your teacher for a classroom invite code.')+'</p>';return}
+  list.innerHTML=snap.docs.map(d=>{const x=d.data();return '<div class="card"><span class="pill">'+safe(x.subject||"Classroom")+'</span><h3>'+safe(x.name||"Classroom")+'</h3><p class="muted small">'+safe(x.teacherName||"Teacher")+' · '+((x.memberUids||[]).length)+' members</p><button data-open-class="'+d.id+'">Open classroom</button></div>'}).join("");
+ }catch(err){list.innerHTML='<p class="muted">Could not load classrooms: '+safe(err.message)+'</p>'}
+}
+async function renderClassroomDetail(){
+ const x=activeClassroom;if(!x){render("classrooms");return}
+ const teacher=x.teacherUid===currentUser.uid;
+ $("view").innerHTML=pageHead(safe(x.name),"Invite code: "+safe(x.inviteCode||""))+
+ '<div class="card" style="margin-bottom:14px"><span class="pill">'+safe(x.subject||"Classroom")+'</span><p class="muted">'+safe(x.description||"")+'</p><div class="row"><button class="secondary" id="copyClassCode">Copy invite code</button><button class="secondary" id="backClasses">Back</button></div></div>'+
+ (teacher?'<div class="grid"><div class="card"><h3>Post a lesson</h3><form id="lessonCreate" class="stack"><input id="lessonTitle" maxlength="120" placeholder="Lesson title" required><textarea id="lessonBody" rows="5" maxlength="12000" placeholder="Write lesson notes here…" required></textarea><button>Publish lesson</button></form></div><div class="card"><h3>Create an assignment</h3><form id="assignmentCreate" class="stack"><input id="assignmentTitle" maxlength="120" placeholder="Assignment title" required><textarea id="assignmentInstructions" rows="4" maxlength="5000" placeholder="Instructions" required></textarea><input id="assignmentDue" type="date"><button>Publish assignment</button></form></div></div>':'')+
+ '<div class="card" style="margin-top:14px"><h3>Lessons</h3><div id="classLessons" class="stack"><p class="muted">Loading lessons…</p></div></div><div class="card" style="margin-top:14px"><h3>Assignments</h3><div id="classAssignments" class="stack"><p class="muted">Loading assignments…</p></div></div>';
+ $("copyClassCode").onclick=async()=>{try{await navigator.clipboard.writeText(x.inviteCode);toast("Invite code copied")}catch{toast("Invite code: "+x.inviteCode)}};
+ $("backClasses").onclick=()=>render("classrooms");
+ if(teacher){
+  $("lessonCreate").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await addDoc(collection(db,"classrooms",x.id,"lessons"),{title:$("lessonTitle").value.trim(),body:$("lessonBody").value.trim(),teacherUid:currentUser.uid,createdAt:serverTimestamp()});$("lessonCreate").reset();toast("Lesson published");renderClassroomDetail()}catch(err){toast("Lesson failed: "+err.message)}finally{b.disabled=false}};
+  $("assignmentCreate").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await addDoc(collection(db,"classrooms",x.id,"assignments"),{title:$("assignmentTitle").value.trim(),instructions:$("assignmentInstructions").value.trim(),dueDate:$("assignmentDue").value||"",teacherUid:currentUser.uid,createdAt:serverTimestamp()});$("assignmentCreate").reset();toast("Assignment published");renderClassroomDetail()}catch(err){toast("Assignment failed: "+err.message)}finally{b.disabled=false}};
+ }
+ try{
+  const [ls,as]=await Promise.all([getDocs(query(collection(db,"classrooms",x.id,"lessons"),orderBy("createdAt","desc"))),getDocs(query(collection(db,"classrooms",x.id,"assignments"),orderBy("createdAt","desc")))]);
+  const lb=$("classLessons"),ab=$("classAssignments");if(!lb||!ab)return;
+  lb.innerHTML=ls.empty?'<p class="muted">No lessons posted yet.</p>':ls.docs.map(d=>'<article class="card"><h4>'+safe(d.data().title)+'</h4><p style="white-space:pre-wrap;line-height:1.6">'+safe(d.data().body)+'</p><span class="small muted">'+(d.data().createdAt?.toDate?d.data().createdAt.toDate().toLocaleDateString():"")+'</span></article>').join("");
+  ab.innerHTML=as.empty?'<p class="muted">No assignments posted yet.</p>':as.docs.map(d=>'<article class="card"><h4>'+safe(d.data().title)+'</h4><p style="white-space:pre-wrap">'+safe(d.data().instructions)+'</p><p class="small muted">Due: '+safe(d.data().dueDate||"Not set")+'</p>'+(teacher?'<button class="secondary" data-view-submissions="'+d.id+'">View submissions</button>':'<form class="stack" data-submit-assignment="'+d.id+'"><textarea name="answer" rows="3" maxlength="5000" placeholder="Write your answer here…" required></textarea><button>Submit work</button></form>')+'<div id="submission-'+d.id+'"></div></article>').join("");
+ }catch(err){$("classLessons").innerHTML='<p class="muted">Could not load lessons: '+safe(err.message)+'</p>';$("classAssignments").innerHTML='<p class="muted">Could not load assignments: '+safe(err.message)+'</p>'}
+}
+async function renderAssignments(){
+ $("view").innerHTML=pageHead("Assignments","Your classroom tasks, due dates and marked submissions.")+'<div id="assignmentList" class="stack"><p class="muted">Loading assignments…</p></div>';
+ const list=$("assignmentList");
+ try{
+  const classes=await getDocs(query(collection(db,"classrooms"),where("memberUids","array-contains",currentUser.uid)));
+  const cards=[];
+  for(const cl of classes.docs){const x=cl.data(),as=await getDocs(query(collection(db,"classrooms",cl.id,"assignments"),orderBy("createdAt","desc")));
+   for(const d of as.docs){const s=await getDocs(query(collection(db,"classrooms",cl.id,"assignments",d.id,"submissions"),where("studentUid","==",currentUser.uid),limit(1)));const sub=s.empty?null:s.docs[0].data();cards.push('<div class="card"><span class="pill">'+safe(x.name)+'</span><h3>'+safe(d.data().title)+'</h3><p>'+safe(d.data().instructions)+'</p><p class="small muted">Due: '+safe(d.data().dueDate||"Not set")+'</p>'+(sub?'<p class="pill">Submitted'+(sub.grade!==undefined?' · Mark: '+safe(String(sub.grade)):' · Awaiting marking')+'</p>':'<form class="stack" data-submit-assignment="'+cl.id+'|'+d.id+'"><textarea name="answer" rows="3" maxlength="5000" placeholder="Write your answer here…" required></textarea><button>Submit assignment</button></form>')+'</div>')}
+  }
+  list.innerHTML=cards.length?cards.join(""):'<div class="card"><p class="muted">No assignments have been set for your classrooms yet.</p></div>';
+ }catch(err){list.innerHTML='<div class="card"><p class="muted">Could not load assignments: '+safe(err.message)+'</p></div>'}
+}
+async function submitAssignment(classId,assignmentId,answer,form){
+ const button=form.querySelector("button");button.disabled=true;
+ try{const ref=doc(db,"classrooms",classId,"assignments",assignmentId,"submissions",currentUser.uid);await setDoc(ref,{studentUid:currentUser.uid,studentName:userData.name||currentUser.email,answer,submittedAt:serverTimestamp()},{merge:true});toast("Assignment submitted");render("assignments")}
+ catch(err){toast("Could not submit: "+err.message);button.disabled=false}
+}
+async function showSubmissions(classId,assignmentId){
+ const box=$("submission-"+assignmentId);if(!box)return;box.innerHTML='<p class="muted">Loading submissions…</p>';
+ try{const snap=await getDocs(collection(db,"classrooms",classId,"assignments",assignmentId,"submissions"));if(snap.empty){box.innerHTML='<p class="muted">No submissions yet.</p>';return}
+ box.innerHTML=snap.docs.map(d=>'<div class="card"><strong>'+safe(d.data().studentName||"Student")+'</strong><p style="white-space:pre-wrap">'+safe(d.data().answer||"")+'</p><p class="small muted">'+(d.data().submittedAt?.toDate?d.data().submittedAt.toDate().toLocaleString():"")+'</p><form class="row" data-grade="'+classId+'|'+assignmentId+'|'+d.id+'"><input name="grade" type="number" min="0" max="100" placeholder="Mark / 100" required><input name="feedback" maxlength="500" placeholder="Feedback (optional)"><button>Save mark</button></form></div>').join("")
+ }catch(err){box.innerHTML='<p class="muted">Could not load submissions: '+safe(err.message)+'</p>'}
+}
+
 async function renderGroups(){
   $("view").innerHTML=pageHead("Study groups","Create a private group or join one with an invite code.")+
   `<div class="grid"><div class="card"><h3>Create a group</h3><form id="createGroup" class="stack"><input id="groupName" maxlength="60" placeholder="Group name" required><textarea id="groupDesc" maxlength="240" placeholder="What will your group study?"></textarea><select id="groupSubject"><option>Mathematics</option><option>English Language</option><option>Integrated Science</option><option>Social Studies</option><option>Computing</option><option>ICT</option><option>French</option><option>Other</option></select><button id="createGroupBtn" type="submit">Create group</button><p id="createGroupStatus" class="small muted" aria-live="polite"></p></form></div><div class="card"><h3>Join a group</h3><form id="joinGroup" class="stack"><input id="inviteCode" maxlength="10" placeholder="Enter invite code" required><button>Join group</button></form></div></div><div style="margin-top:18px"><h3>Your groups</h3><div id="groupList" class="grid"><p class="muted">Loading groups…</p></div></div>`;
@@ -344,8 +407,17 @@ async function startGroupCall(g,type){
  if(e.target.closest("#backSubjects")){render("subjects");return}
  const lesson=e.target.closest("[data-lesson]");if(lesson){activeLessonIndex=Number(lesson.dataset.lesson);render("subjectDetail");return}
  const answer=e.target.closest("[data-answer]");if(answer){const s=subjects[activeSubjectIndex],l=s.lessons[activeLessonIndex],feedback=$("quizFeedback");if(Number(answer.dataset.answer)===l.answer){feedback.textContent="Correct! "+l.explain;feedback.style.color="#22c58b";try{await updateDoc(doc(db,"users",currentUser.uid),{["learningProgress."+subjectKey(s.name)]:arrayUnion(String(activeLessonIndex))});userData.learningProgress=userData.learningProgress||{};userData.learningProgress[subjectKey(s.name)]=Array.from(new Set([...(userData.learningProgress[subjectKey(s.name)]||[]),String(activeLessonIndex)]));}catch(err){feedback.textContent+=" Your answer is correct, but progress could not be saved: "+err.message}}else{feedback.textContent="Not quite. Try again. Hint: "+l.explain;feedback.style.color="#ffb86b"}return}
+
+ const cls=e.target.closest("[data-open-class]");if(cls){getDoc(doc(db,"classrooms",cls.dataset.openClass)).then(s=>{if(!s.exists()){toast("Classroom no longer exists");return}activeClassroom={id:s.id,...s.data()};renderClassroomDetail()}).catch(err=>toast(err.message));return}
+ const sub=e.target.closest("[data-view-submissions]");if(sub){const card=sub.closest("article");const classId=activeClassroom?.id;if(classId)showSubmissions(classId,sub.dataset.viewSubmissions);return}
  const g=e.target.closest("[data-open-group]");if(g){getDoc(doc(db,"studentGroups",g.dataset.openGroup)).then(s=>{if(!s.exists()){toast("Group no longer exists");return}activeGroup={id:s.id,...s.data()};render("groupDetail")}).catch(err=>toast(err.message))}
+
 };
+
+ $("view").addEventListener("submit",async e=>{
+  const form=e.target.closest("form[data-submit-assignment]");if(form){e.preventDefault();const parts=form.dataset.submitAssignment.split("|");const classId=parts.length===2?parts[0]:activeClassroom?.id;const assignmentId=parts.length===2?parts[1]:parts[0];if(!classId){toast("Classroom not found");return}await submitAssignment(classId,assignmentId,form.elements.answer.value.trim(),form);return}
+  const grade=e.target.closest("form[data-grade]");if(grade){e.preventDefault();const [classId,assignmentId,studentUid]=grade.dataset.grade.split("|");const b=grade.querySelector("button");b.disabled=true;try{await updateDoc(doc(db,"classrooms",classId,"assignments",assignmentId,"submissions",studentUid),{grade:Number(grade.elements.grade.value),feedback:grade.elements.feedback.value.trim(),markedBy:currentUser.uid,markedAt:serverTimestamp()});toast("Mark saved");showSubmissions(classId,assignmentId)}catch(err){toast("Could not save mark: "+err.message);b.disabled=false}}
+ });
  function startChat(){const q=query(collection(db,"classMessages"),orderBy("createdAt","asc"),limit(100));stopChat=onSnapshot(q,snap=>{const box=$("messages");if(!box)return;box.innerHTML="";snap.forEach(d=>{const m=d.data(),el=document.createElement("div");el.className="msg"+(m.uid===currentUser.uid?" mine":"");el.innerHTML=`<strong>${safe(m.name||"Student")}</strong><div>${safe(m.text||"")}</div><span class="small">${m.createdAt?.toDate?m.createdAt.toDate().toLocaleString():"Sending…"}</span>`;box.appendChild(el)});box.scrollTop=box.scrollHeight},err=>toast("Chat error: "+err.message));
  $("sendForm").onsubmit=async e=>{e.preventDefault();const input=$("message"),text=input.value.trim();if(!text)return;input.value="";try{await addDoc(collection(db,"classMessages"),{uid:currentUser.uid,name:userData.name||currentUser.displayName||"Student",text,createdAt:serverTimestamp()})}catch(err){toast("Message not sent: "+err.message);input.value=text}};
 }
