@@ -364,7 +364,7 @@ onAuthStateChanged(auth,user=>{
  }
  // Show the app as soon as Firebase confirms the session; fetch profile in the background.
  userData={name:user.displayName||user.email,role:"student",level:"JHS"};
- $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+ $("landing").classList.add("hidden");$("auth").classList.add("hidden");$("app").classList.remove("hidden");
  $("sideUser").textContent=userData.name+" · "+user.email;
  $("userLevel").textContent=(userData.level||"JHS")+" · "+(userData.role==="teacher"?"Teacher":"Student");
  render("home");
