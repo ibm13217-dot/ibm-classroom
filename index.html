@@ -388,7 +388,8 @@ async function joinLiveCall(groupId,type){
   room.remoteParticipants.forEach(p=>p.trackPublications.forEach(pub=>{if(pub.track)attachCallTrack(pub.track,p.identity)}));
   if(type==="video"){const pub=Array.from(room.localParticipant.videoTrackPublications.values())[0];if(pub?.videoTrack)attachCallTrack(pub.videoTrack,"You")}
   renderCallPanel();
- }catch(err){if(liveRoom){try{liveRoom.disconnect()}catch{}liveRoom=null;liveCallGroupId=null}const s=$("callStatus");if(s)s.textContent="Call could not start: "+err.message;toast("Call error: "+err.message)}
+  return true;
+ }catch(err){if(liveRoom){try{liveRoom.disconnect()}catch{}liveRoom=null;liveCallGroupId=null}const s=$("callStatus");if(s)s.textContent="Call could not start: "+err.message;toast("Call error: "+err.message);return false}
 }
 function attachCallTrack(track,identity){
  const tiles=$("callTiles");if(!tiles)return;
@@ -551,10 +552,10 @@ async function renderGroups(){
 
 async function startGroupCall(g,type){
  try{
-  const ref=doc(db,"studentGroups",g.id);
-  await updateDoc(ref,{activeCall:{status:"active",type,callerUid:currentUser.uid,callerName:userData.name||currentUser.displayName||"Student",startedAt:serverTimestamp()}});
+  const connected=await joinLiveCall(g.id,type);
+  if(!connected)return;
+  await updateDoc(doc(db,"studentGroups",g.id),{activeCall:{status:"active",type,callerUid:currentUser.uid,callerName:userData.name||currentUser.displayName||"Student",startedAt:serverTimestamp()}});
   const s=$("callStatus");if(s)s.textContent="Call started. Other group members can join from this group.";
-  await joinLiveCall(g.id,type);
  }catch(err){const s=$("callStatus");if(s)s.textContent="Could not start call: "+err.message;toast("Could not start call: "+err.message)}
 }
  async function renderGroupDetail(){
