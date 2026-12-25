@@ -175,8 +175,35 @@ function setAuthMode(v){registering=v;$("authTitle").textContent=v?"Create your 
 $("switchAuth").onclick=e=>{e.preventDefault();setAuthMode(!registering)};
 $("authForm").onsubmit=async e=>{e.preventDefault();const btn=$("authSubmit");$("authError").textContent="";btn.disabled=true;btn.textContent=registering?"Creating account…":"Signing in…";try{const email=$("email").value.trim(),password=$("password").value;let cred;if(registering){cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:$("name").value.trim()});await setDoc(doc(db,"users",cred.user.uid),{uid:cred.user.uid,name:$("name").value.trim(),email:cred.user.email,level:$("level").value,role:"student",createdAt:serverTimestamp()});}else{cred=await signInWithEmailAndPassword(auth,email,password)}}catch(err){const messages={"auth/invalid-credential":"The email or password is incorrect. Please check and try again.","auth/user-not-found":"No account was found with this email. Create an account first.","auth/wrong-password":"Incorrect password. Please try again.","auth/too-many-requests":"Too many attempts. Wait a little and try again.","auth/network-request-failed":"Connection problem. Check your internet and try again.","auth/invalid-email":"Please enter a valid email address.","auth/email-already-in-use":"This email already has an account. Switch to Log in."};$("authError").textContent=messages[err.code]||("Login failed: "+(err.message||"Please try again."));}finally{btn.disabled=false;btn.textContent=registering?"Create account":"Log in"}};
 $("logout").onclick=()=>signOut(auth);
-onAuthStateChanged(auth,async user=>{currentUser=user;if(!user){$("app").classList.add("hidden");$("auth").classList.remove("hidden");if(stopChat){stopChat();stopChat=null}return}
- try{const snap=await getDoc(doc(db,"users",user.uid));userData=snap.exists()?snap.data():{name:user.displayName||user.email,role:"student",level:"JHS"};if(!snap.exists())await setDoc(doc(db,"users",user.uid),{uid:user.uid,name:userData.name,email:user.email,role:"student",level:"JHS",createdAt:serverTimestamp()});$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("sideUser").textContent=userData.name+" · "+user.email;$("userLevel").textContent=(userData.level||"Student")+" · Student";render("home")}catch(e){$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("authError").textContent="You are signed in, but your profile could not load: "+(e.code||e.message||"Unknown error")+". Please check Firestore rules.";console.error("Profile loading failed:",e)}});
+onAuthStateChanged(auth,user=>{
+ currentUser=user;
+ if(!user){
+  userData=null;
+  $("app").classList.add("hidden");$("auth").classList.remove("hidden");
+  if(stopChat){stopChat();stopChat=null}
+  if(stopGroupChat){stopGroupChat();stopGroupChat=null}
+  if(stopGroupDoc){stopGroupDoc();stopGroupDoc=null}
+  return;
+ }
+ // Show the app as soon as Firebase confirms the session; fetch profile in the background.
+ userData={name:user.displayName||user.email,role:"student",level:"JHS"};
+ $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+ $("sideUser").textContent=userData.name+" · "+user.email;
+ $("userLevel").textContent="JHS · Student";
+ render("home");
+ getDoc(doc(db,"users",user.uid)).then(async snap=>{
+  if(currentUser?.uid!==user.uid)return;
+  if(snap.exists())userData={...userData,...snap.data()};
+  else await setDoc(doc(db,"users",user.uid),{uid:user.uid,name:userData.name,email:user.email,level:"JHS",role:"student",createdAt:serverTimestamp()});
+  if(currentUser?.uid!==user.uid)return;
+  $("sideUser").textContent=(userData.name||user.email)+" · "+user.email;
+  $("userLevel").textContent=(userData.level||"Student")+" · Student";
+  if(currentPage==="home")render("home");
+ }).catch(e=>{
+  console.error("Profile loading failed:",e);
+  if(currentUser?.uid===user.uid)toast("Signed in. Profile details could not load yet.");
+ });
+});
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(!b)return;document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x===b));render(b.dataset.page)};
 function pageHead(title,sub=""){return `<div class="pagehead"><div><h1>${title}</h1><div class="muted">${sub}</div></div></div>`}
 function renderSubjects(){
